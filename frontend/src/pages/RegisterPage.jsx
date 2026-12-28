@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function RegisterPage() {
@@ -9,6 +10,7 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,29 +49,26 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-16 md:py-24">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <section className="lg:col-span-7 bg-surface p-8 md:p-12 space-y-8">
-          <div className="space-y-3">
-            <h1 className="font-display text-5xl md:text-6xl text-ink">
-              Student Registration.
-            </h1>
-            <p className="text-base text-ink max-w-xl">
-              Register your student profile to apply for membership in chartered Jahangirnagar
-              University clubs and societies.
+    <main className="max-w-[1160px] mx-auto px-5 sm:px-8 py-14 md:py-20">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-12 lg:gap-16 items-start">
+        <section className="space-y-8">
+          <div className="space-y-2">
+            <h1 className="text-4xl sm:text-5xl font-bold text-ink">Student registration</h1>
+            <p className="text-base text-ink-2">
+              Create your account to apply for chartered campus societies.
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="bg-ground p-4 text-sm font-medium text-accent">
+            <div role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
+          <form onSubmit={handleSubmit} className="space-y-5 max-w-md">
             <div>
-              <label htmlFor="register-name" className="block text-sm font-medium text-ink mb-2">
-                Full Name
+              <label htmlFor="register-name" className="ink-label">
+                Full name
               </label>
               <input
                 id="register-name"
@@ -78,14 +77,14 @@ export default function RegisterPage() {
                 autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Farhan Rahman"
-                className="w-full px-4 py-3 bg-ground text-ink placeholder:text-muted text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Farhan Rahman"
+                className="ink-input"
               />
             </div>
 
             <div>
-              <label htmlFor="register-email" className="block text-sm font-medium text-ink mb-2">
-                University Email Address
+              <label htmlFor="register-email" className="ink-label">
+                University email
               </label>
               <input
                 id="register-email"
@@ -95,69 +94,69 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@university.edu"
-                className="w-full px-4 py-3 bg-ground text-ink placeholder:text-muted text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                className="ink-input"
               />
             </div>
 
             <div>
-              <div className="flex items-baseline justify-between gap-4 mb-2">
-                <label htmlFor="register-password" className="block text-sm font-medium text-ink">
+              <div className="flex items-baseline justify-between gap-4 mb-1.5">
+                <label htmlFor="register-password" className="text-sm font-semibold text-ink">
                   Password
                 </label>
                 <span id="password-constraint" className="text-xs text-muted">
-                  Minimum 8 characters required
+                  Minimum 8 characters
                 </span>
               </div>
-              <input
-                id="register-password"
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                aria-describedby="password-constraint"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create a strong password"
-                className="w-full px-4 py-3 bg-ground text-ink placeholder:text-muted text-base focus:outline-none focus:ring-2 focus:ring-accent"
-              />
+              <div className="relative">
+                <input
+                  id="register-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  aria-describedby="password-constraint"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                  className="ink-input pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                </button>
+              </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-7 py-3.5 bg-accent text-ground text-base font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Creating Student Profile...' : 'Register Student Account'}
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <button type="submit" disabled={submitting} className="ink-btn ink-btn-primary">
+                {submitting ? 'Creating account…' : 'Create account'}
               </button>
-
-              <p className="text-sm text-muted">
-                Already registered?{' '}
-                <Link className="text-ink font-medium hover:text-accent" to="/login">
-                  Sign in here
-                </Link>
-              </p>
+              <Link className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent" to="/login">
+                Sign in instead
+              </Link>
             </div>
           </form>
         </section>
 
-        <aside className="lg:col-span-5 bg-surface p-8 md:p-10 space-y-6">
-          <h2 className="font-display text-3xl text-ink">
-            Role &amp; Charter Policy.
-          </h2>
-          <div className="space-y-4 text-sm text-ink leading-relaxed">
-            <div className="bg-ground p-5 space-y-1">
-              <p className="font-medium text-ink">Default Student Standing</p>
+        <aside className="space-y-4">
+          <h2 className="text-2xl font-bold text-ink">Role policy</h2>
+          <div className="ink-ruled text-sm">
+            <div className="py-4 space-y-1">
+              <p className="font-semibold text-ink">Default student standing</p>
               <p className="text-muted">
-                All self-registered accounts are created with the Student role. Club Manager and
-                Administrator privileges are assigned exclusively by the University Admin Desk.
+                All self-registered accounts receive the Student role. Manager and Administrator
+                access is assigned by the Admin Desk.
               </p>
             </div>
-            <div className="bg-ground p-5 space-y-1">
-              <p className="font-medium text-ink">Direct Society Applications</p>
+            <div className="py-4 space-y-1">
+              <p className="font-semibold text-ink">Direct applications</p>
               <p className="text-muted">
-                Once registered, you can apply to any published club, track pending reviews, or
-                withdraw applications from your Student Memberships Desk.
+                Apply to any published society, withdraw pending requests, or leave an active club
+                from your dashboard.
               </p>
             </div>
           </div>

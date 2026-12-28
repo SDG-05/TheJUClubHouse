@@ -1,31 +1,37 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const DEMO_ACCOUNTS = [
   {
     label: 'Student One',
-    roleLabel: 'Student · Approved in Robotics, Pending in Debate',
+    role: 'Student',
+    detail: 'Approved in Robotics, pending in Debate',
     email: 'student1@university.edu',
   },
   {
     label: 'Student Two',
-    roleLabel: 'Student · Pending in Robotics',
+    role: 'Student',
+    detail: 'Pending in Robotics Club',
     email: 'student2@university.edu',
   },
   {
     label: 'Robotics Manager',
-    roleLabel: 'Club Manager · Assigned to Robotics & Photography',
+    role: 'Manager',
+    detail: 'Robotics and Photography',
     email: 'manager.robotics@university.edu',
   },
   {
     label: 'Debate Manager',
-    roleLabel: 'Club Manager · Assigned to Debate Society',
+    role: 'Manager',
+    detail: 'Debate Society',
     email: 'manager.debate@university.edu',
   },
   {
     label: 'System Admin',
-    roleLabel: 'University Administrator · Full Registry Control',
+    role: 'Admin',
+    detail: 'Full registry control',
     email: 'admin@university.edu',
   },
 ];
@@ -38,6 +44,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -84,30 +91,26 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-16 md:py-24">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        {/* Left Column: Credential Form */}
-        <section className="lg:col-span-7 bg-surface p-8 md:p-12 space-y-8">
-          <div className="space-y-3">
-            <h1 className="font-display text-5xl md:text-6xl text-ink">
-              University Sign In.
-            </h1>
-            <p className="text-base text-ink max-w-xl">
-              Enter your Jahangirnagar University credentials to access your student memberships,
-              society manager desk, or administration console.
+    <main className="max-w-[1160px] mx-auto px-5 sm:px-8 py-14 md:py-20">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-12 lg:gap-16 items-start">
+        <section className="space-y-8">
+          <div className="space-y-2">
+            <h1 className="text-4xl sm:text-5xl font-bold text-ink">Sign in</h1>
+            <p className="text-base text-ink-2">
+              Use your university email to manage clubs and applications.
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="bg-ground p-4 text-sm font-medium text-accent">
+            <div role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
+          <form onSubmit={handleSubmit} className="space-y-5 max-w-md">
             <div>
-              <label htmlFor="login-email" className="block text-sm font-medium text-ink mb-2">
-                University Email Address
+              <label htmlFor="login-email" className="ink-label">
+                University email
               </label>
               <input
                 id="login-email"
@@ -117,72 +120,69 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@university.edu"
-                className="w-full px-4 py-3 bg-ground text-ink placeholder:text-muted text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                className="ink-input"
               />
             </div>
 
             <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-ink mb-2">
+              <label htmlFor="login-password" className="ink-label">
                 Password
               </label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full px-4 py-3 bg-ground text-ink placeholder:text-muted text-base focus:outline-none focus:ring-2 focus:ring-accent"
-              />
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="ink-input pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                </button>
+              </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-7 py-3.5 bg-accent text-ground text-base font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
-              >
-                {submitting ? 'Verifying Credentials...' : 'Sign in to Registry'}
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <button type="submit" disabled={submitting} className="ink-btn ink-btn-primary">
+                {submitting ? 'Signing in…' : 'Sign in'}
               </button>
-
-              <p className="text-sm text-muted">
-                New student?{' '}
-                <Link className="text-ink font-medium hover:text-accent" to="/register">
-                  Create a student account
-                </Link>
-              </p>
+              <Link className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent" to="/register">
+                Create student account
+              </Link>
             </div>
           </form>
         </section>
 
-        {/* Right Column: Instant Demo Role Switcher for Grading & Verification */}
-        <aside className="lg:col-span-5 bg-surface p-8 md:p-10 space-y-6">
-          <div className="space-y-2">
-            <h2 className="font-display text-3xl text-ink">
-              Seeded Evaluation Accounts.
-            </h2>
+        <aside className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-2xl font-bold text-ink">Demo accounts</h2>
             <p className="text-sm text-muted">
-              Select any seeded account below to populate credentials and sign in immediately
-              (shared password: <code>Pass1234!</code>).
+              Select an account to sign in immediately. Shared password: <code>Pass1234!</code>
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="ink-ruled">
             {DEMO_ACCOUNTS.map((acct) => (
               <button
                 key={acct.email}
                 type="button"
                 disabled={submitting}
                 onClick={() => handleQuickDemo(acct.email)}
-                className="w-full text-left bg-ground p-4 hover:bg-surfaceAlt transition-colors flex flex-col gap-1 disabled:opacity-50"
+                className="w-full text-left py-3.5 px-2 -mx-2 rounded-control hover:bg-paper-2 transition-colors flex items-center justify-between gap-4 disabled:opacity-45"
               >
-                <span className="text-base font-medium text-ink">
-                  {acct.label}
-                </span>
-                <span className="text-xs text-muted">
-                  {acct.email} · {acct.roleLabel}
-                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-ink">{acct.label}</div>
+                  <div className="text-xs text-muted truncate">{acct.detail}</div>
+                </div>
+                <span className="ink-tag ink-tag-out shrink-0">{acct.role}</span>
               </button>
             ))}
           </div>

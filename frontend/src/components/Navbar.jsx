@@ -1,15 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const navLinkClass = ({ isActive }) =>
-  `whitespace-nowrap text-sm md:text-base font-medium transition-colors ${
-    isActive ? 'text-accent' : 'text-ink hover:text-accent'
+  `whitespace-nowrap text-sm font-semibold transition-colors ${
+    isActive
+      ? 'text-ink underline decoration-accent decoration-2 underline-offset-8'
+      : 'text-ink-2 hover:text-accent'
   }`;
+
+function roleLabel(role) {
+  if (role === 'ADMIN') return 'Admin';
+  if (role === 'CLUB_MANAGER') return 'Manager';
+  return 'Student';
+}
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const dashboardRoute =
     user?.role === 'ADMIN'
@@ -21,29 +31,29 @@ export default function Navbar() {
       : null;
 
   const handleLogout = () => {
+    setMobileOpen(false);
     logout();
     navigate('/');
   };
 
   return (
-    <header className="w-full bg-surface text-ink">
-      <div className="max-w-[1360px] mx-auto px-6 md:px-8 py-4 md:py-0 md:h-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <header className="sticky top-0 z-40 w-full bg-paper border-b border-ink">
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
         <Link
-          className="font-display text-2xl md:text-3xl tracking-tight text-ink hover:text-accent transition-colors"
+          className="text-lg font-bold tracking-tight text-ink whitespace-nowrap hover:text-accent"
           to="/"
+          onClick={() => setMobileOpen(false)}
         >
           TheJUClubHouse
         </Link>
 
-        <nav aria-label="Main navigation" className="flex items-center gap-5 md:gap-10 order-3 md:order-2 w-full md:w-auto">
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
           <NavLink className={navLinkClass} end to="/">
             Almanac
           </NavLink>
-
           <NavLink className={navLinkClass} to="/clubs">
             Club Directory
           </NavLink>
-
           {dashboardRoute && (
             <NavLink className={navLinkClass} to={dashboardRoute.path}>
               {dashboardRoute.label}
@@ -51,32 +61,89 @@ export default function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-4 order-2 md:order-3">
+        <div className="hidden md:flex items-center gap-4 shrink-0">
           {user ? (
-            <div className="flex items-center gap-4">
-              <span className="hidden sm:inline text-sm text-muted">
-                {user.name} ({user.role === 'CLUB_MANAGER' ? 'Manager' : user.role === 'ADMIN' ? 'Admin' : 'Student'})
+            <>
+              <span className="text-sm text-muted whitespace-nowrap">
+                {user.name} ({roleLabel(user.role)})
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-4 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors"
+                className="ink-btn ink-btn-sm"
               >
                 Sign out
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center gap-4">
-              <Link className="text-base font-medium text-ink hover:text-accent transition-colors" to="/login">
+            <>
+              <Link
+                className="whitespace-nowrap text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent"
+                to="/login"
+              >
                 Sign in
               </Link>
-              <Link className="px-5 py-2.5 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors" to="/register">
-                Register
+              <Link className="ink-btn ink-btn-primary ink-btn-sm" to="/register">
+                Join
               </Link>
-            </div>
+            </>
           )}
         </div>
+
+        <button
+          type="button"
+          className="md:hidden inline-flex items-center justify-center rounded-control border border-rule p-2 text-ink hover:border-ink"
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => setMobileOpen((v) => !v)}
+        >
+          {mobileOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+        </button>
       </div>
+
+      {mobileOpen && (
+        <div className="md:hidden border-t border-rule bg-paper px-5 py-5 space-y-4">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
+            <NavLink className={navLinkClass} end to="/" onClick={() => setMobileOpen(false)}>
+              Almanac
+            </NavLink>
+            <NavLink className={navLinkClass} to="/clubs" onClick={() => setMobileOpen(false)}>
+              Club Directory
+            </NavLink>
+            {dashboardRoute && (
+              <NavLink
+                className={navLinkClass}
+                to={dashboardRoute.path}
+                onClick={() => setMobileOpen(false)}
+              >
+                {dashboardRoute.label}
+              </NavLink>
+            )}
+          </nav>
+
+          <div className="pt-4 border-t border-rule flex flex-col gap-2">
+            {user ? (
+              <>
+                <p className="text-sm text-muted">
+                  Signed in as {user.name} ({roleLabel(user.role)})
+                </p>
+                <button type="button" onClick={handleLogout} className="ink-btn ink-btn-primary w-full">
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Link className="ink-btn w-full" to="/login" onClick={() => setMobileOpen(false)}>
+                  Sign in
+                </Link>
+                <Link className="ink-btn ink-btn-primary w-full" to="/register" onClick={() => setMobileOpen(false)}>
+                  Join
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

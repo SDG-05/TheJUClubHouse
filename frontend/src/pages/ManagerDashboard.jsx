@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ClubVisualPlate from '../components/ClubVisualPlate';
+import StatusBadge from '../components/StatusBadge';
 
 const CATEGORIES = ['TECHNOLOGY', 'ACADEMIC', 'ARTS', 'SPORTS', 'COMMUNITY'];
 
 const STATUS_LABELS = {
-  ALL: 'All Requests',
+  ALL: 'All',
   PENDING: 'Pending',
   APPROVED: 'Approved',
-  REJECTED: 'Rejected',
+  REJECTED: 'Declined',
 };
 
 export default function ManagerDashboard() {
@@ -25,7 +26,6 @@ export default function ManagerDashboard() {
   const [busyReqId, setBusyReqId] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  // Form state for currently selected club
   const [formState, setFormState] = useState({
     name: '',
     description: '',
@@ -117,7 +117,6 @@ export default function ManagerDashboard() {
 
         res = await apiClient.patch(`/clubs/${currentClub.slug}/`, formData);
       } else {
-        // Architectural Fix #4: manager and is_published omitted for CLUB_MANAGER
         res = await apiClient.patch(`/clubs/${currentClub.slug}/`, {
           name: formState.name.trim(),
           description: formState.description.trim(),
@@ -184,52 +183,55 @@ export default function ManagerDashboard() {
   const pendingTotal = requests.filter((r) => r.status === 'PENDING').length;
 
   return (
-    <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-16 md:py-24 space-y-16">
-      {/* Header & Metrics */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
-        <div className="lg:col-span-7 space-y-3">
-          <h1 className="font-display text-5xl md:text-6xl text-ink">
-            Club Manager Desk.
-          </h1>
-          <p className="text-base md:text-lg text-ink max-w-2xl">
-            Signed in as <span className="font-medium">{user?.name}</span>. Maintain your assigned
-            society dossier and adjudicate incoming student membership applications.
-          </p>
-        </div>
+    <main className="max-w-[1360px] mx-auto px-5 sm:px-8 py-14 md:py-16 space-y-14">
+      <section className="space-y-2">
+        <h1 className="text-4xl sm:text-5xl font-bold text-ink">Manager desk</h1>
+        <p className="text-base text-ink-2">
+          {user?.name}. Edit assigned society dossiers and review applications.
+        </p>
+      </section>
 
-        <div className="lg:col-span-5 grid grid-cols-3 gap-4 tabular-nums">
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{managedClubs.length}</p>
-            <p className="text-xs text-muted mt-1">Assigned Clubs</p>
-          </div>
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{pendingTotal}</p>
-            <p className="text-xs text-muted mt-1">Pending Applicants</p>
-          </div>
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{requests.length}</p>
-            <p className="text-xs text-muted mt-1">Total Requests</p>
-          </div>
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-ink">{managedClubs.length}</p>
+          <p className="text-xs text-muted mt-1">Assigned clubs</p>
+        </div>
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-accent">{pendingTotal}</p>
+          <p className="text-xs text-muted mt-1">Pending applicants</p>
+        </div>
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-ink">{requests.length}</p>
+          <p className="text-xs text-muted mt-1">Total requests</p>
         </div>
       </section>
 
       {feedback.text && (
         <div
           role="status"
-          className={`bg-surface p-5 text-sm font-medium ${
-            feedback.type === 'error' ? 'text-accent' : 'text-forest'
+          className={`flex items-center justify-between gap-4 rounded-control border px-4 py-3 text-sm font-medium ${
+            feedback.type === 'error'
+              ? 'border-danger/30 bg-danger-soft text-danger'
+              : 'border-accent/30 bg-accent-soft text-accent-soft-ink'
           }`}
         >
-          {feedback.text}
+          <span>{feedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback({ type: '', text: '' })}
+            className="text-xs font-semibold underline whitespace-nowrap"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
-      {/* Assigned Club Switcher if managing multiple clubs */}
       {managedClubs.length > 1 && (
-        <section aria-label="Select assigned society to edit" className="bg-surface p-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-medium text-muted px-2">
-            Editing Society:
-          </span>
+        <section
+          aria-label="Select assigned society to edit"
+          className="flex flex-wrap items-center gap-3 border-t border-ink pt-5"
+        >
+          <span className="text-sm font-semibold text-muted">Editing society:</span>
           {managedClubs.map((club) => {
             const active = club.slug === selectedSlug;
             return (
@@ -238,11 +240,11 @@ export default function ManagerDashboard() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectClub(club)}
-                className={`px-4 py-2.5 text-sm font-medium transition-colors ${
+                className={
                   active
-                    ? 'bg-ink text-ground'
-                    : 'bg-ground text-ink hover:bg-surfaceAlt'
-                }`}
+                    ? 'ink-tag ink-tag-on py-2 px-4 text-sm cursor-pointer'
+                    : 'ink-tag ink-tag-out py-2 px-4 text-sm cursor-pointer hover:text-ink'
+                }
               >
                 {club.name}
               </button>
@@ -251,41 +253,34 @@ export default function ManagerDashboard() {
         </section>
       )}
 
-      {/* SECTION 1: Edit My Club */}
-      <section className="bg-surface p-8 md:p-12 space-y-8">
+      <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-3xl md:text-4xl text-ink">
-              Edit Assigned Society.
-            </h2>
+            <h2 className="text-3xl font-bold text-ink">Edit society dossier</h2>
             <p className="text-sm text-muted">
-              Update official descriptions, contact links, and emblem for your assigned society.
-              Manager assignment and publication status are locked to University Admin.
+              Manager assignment and publication status remain locked to Administrators.
             </p>
           </div>
           {currentClub && (
-            <Link className="inline-block shrink-0 whitespace-nowrap px-5 py-2.5 bg-ground text-ink text-sm font-medium hover:bg-surfaceAlt transition-colors" to={`/clubs/${currentClub.slug}`}>
-              View Public Dossier
+            <Link className="ink-btn ink-btn-sm shrink-0" to={`/clubs/${currentClub.slug}`}>
+              View public page
             </Link>
           )}
         </div>
 
         {loading ? (
-          <p className="text-sm text-muted">Loading assigned society...</p>
+          <p className="py-6 border-t border-ink text-sm text-muted">Loading society…</p>
         ) : !currentClub ? (
-          <div className="bg-ground p-8">
-            <p className="text-base text-muted">
-              No society is currently assigned to your manager account. Contact the University
-              Administrator.
-            </p>
-          </div>
+          <p className="py-6 border-t border-ink text-sm text-muted">
+            No society is assigned to your account.
+          </p>
         ) : (
-          <form onSubmit={handleSaveClub} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <form onSubmit={handleSaveClub} className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 pt-6 border-t border-ink">
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="mgr-club-name" className="block text-sm font-medium text-ink mb-2">
-                    Society Name
+                  <label htmlFor="mgr-club-name" className="ink-label">
+                    Society name
                   </label>
                   <input
                     id="mgr-club-name"
@@ -293,19 +288,19 @@ export default function ManagerDashboard() {
                     required
                     value={formState.name}
                     onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    className="ink-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="mgr-club-category" className="block text-sm font-medium text-ink mb-2">
-                    Discipline Category
+                  <label htmlFor="mgr-club-category" className="ink-label">
+                    Discipline
                   </label>
                   <select
                     id="mgr-club-category"
                     value={formState.category}
                     onChange={(e) => setFormState({ ...formState, category: e.target.value })}
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    className="ink-input"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -317,8 +312,8 @@ export default function ManagerDashboard() {
               </div>
 
               <div>
-                <label htmlFor="mgr-club-desc" className="block text-sm font-medium text-ink mb-2">
-                  Charter &amp; Activities Description
+                <label htmlFor="mgr-club-desc" className="ink-label">
+                  Description
                 </label>
                 <textarea
                   id="mgr-club-desc"
@@ -326,95 +321,87 @@ export default function ManagerDashboard() {
                   required
                   value={formState.description}
                   onChange={(e) => setFormState({ ...formState, description: e.target.value })}
-                  className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                  className="ink-input"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="mgr-club-email" className="block text-sm font-medium text-ink mb-2">
-                    Official Contact Email
+                  <label htmlFor="mgr-club-email" className="ink-label">
+                    Contact email
                   </label>
                   <input
                     id="mgr-club-email"
                     type="email"
                     value={formState.contact_email}
-                    onChange={(e) =>
-                      setFormState({ ...formState, contact_email: e.target.value })
-                    }
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    onChange={(e) => setFormState({ ...formState, contact_email: e.target.value })}
+                    className="ink-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="mgr-club-web" className="block text-sm font-medium text-ink mb-2">
-                    External Website URL
+                  <label htmlFor="mgr-club-web" className="ink-label">
+                    Website URL
                   </label>
                   <input
                     id="mgr-club-web"
                     type="url"
                     value={formState.website}
                     onChange={(e) => setFormState({ ...formState, website: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    placeholder="https://"
+                    className="ink-input"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="mgr-club-fb" className="block text-sm font-medium text-ink mb-2">
-                    Facebook Page URL
+                  <label htmlFor="mgr-club-fb" className="ink-label">
+                    Facebook URL
                   </label>
                   <input
                     id="mgr-club-fb"
                     type="url"
                     value={formState.facebook}
                     onChange={(e) => setFormState({ ...formState, facebook: e.target.value })}
-                    placeholder="https://facebook.com/..."
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    placeholder="https://facebook.com/"
+                    className="ink-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="mgr-club-gh" className="block text-sm font-medium text-ink mb-2">
-                    GitHub Organization URL
+                  <label htmlFor="mgr-club-gh" className="ink-label">
+                    GitHub URL
                   </label>
                   <input
                     id="mgr-club-gh"
                     type="url"
                     value={formState.github}
                     onChange={(e) => setFormState({ ...formState, github: e.target.value })}
-                    placeholder="https://github.com/..."
-                    className="w-full px-4 py-3 bg-ground text-ink text-base focus:outline-none focus:ring-2 focus:ring-accent"
+                    placeholder="https://github.com/"
+                    className="ink-input"
                   />
                 </div>
               </div>
 
               <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={savingClub}
-                  className="px-7 py-3.5 bg-accent text-ground text-base font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
-                >
-                  {savingClub ? 'Saving Changes...' : 'Save Society Dossier'}
+                <button type="submit" disabled={savingClub} className="ink-btn ink-btn-primary">
+                  {savingClub ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </div>
 
-            {/* Right Column: Emblem Preview & Upload + Read-Only RBAC Fields */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-ground p-6 space-y-4">
-                <p className="text-sm font-medium text-ink">Current Society Emblem</p>
-                <ClubVisualPlate className="w-full h-52" club={currentClub}/>
-
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-ink">Emblem</p>
+                <ClubVisualPlate className="w-full h-48" club={currentClub} />
                 <div>
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 mb-2">
-                    <label htmlFor="mgr-club-logo" className="block text-sm font-medium text-ink">
-                      Upload New Emblem
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+                    <label htmlFor="mgr-club-logo" className="text-sm font-semibold text-ink">
+                      Upload new image
                     </label>
                     <span id="logo-file-rules" className="text-xs text-muted">
-                      JPG, PNG, WebP · Max 2 MB
+                      JPG, PNG, WebP, max 2 MB
                     </span>
                   </div>
                   <input
@@ -423,43 +410,41 @@ export default function ManagerDashboard() {
                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     aria-describedby="logo-file-rules"
                     onChange={(e) =>
-                      setFormState({
-                        ...formState,
-                        logoFile: e.target.files?.[0] || null,
-                      })
+                      setFormState({ ...formState, logoFile: e.target.files?.[0] || null })
                     }
-                    className="w-full text-sm text-ink file:mr-4 file:py-2 file:px-4 file:border-0 file:text-sm file:font-medium file:bg-ink file:text-ground hover:file:bg-accent"
+                    className="w-full text-xs text-muted file:mr-3 file:rounded-control file:border file:border-rule file:bg-paper-2 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink file:cursor-pointer hover:file:border-ink"
                   />
                 </div>
               </div>
 
-              <div className="bg-ground p-6 space-y-2 text-sm">
-                <p className="font-medium text-ink">Read-Only Charter Metadata</p>
-                <p className="text-muted">
-                  Slug: <code>{currentClub.slug}</code>
-                </p>
-                <p className="text-muted">
-                  Publication Status: {currentClub.is_published ? 'Published' : 'Unpublished'} (Admin-locked)
-                </p>
-                <p className="text-muted">
-                  Assigned Convenor: {currentClub.manager_details?.name || user?.name}
-                </p>
-              </div>
+              <dl className="ink-ruled text-xs">
+                <div className="py-3 flex justify-between gap-3">
+                  <dt className="text-muted">Slug</dt>
+                  <dd className="font-mono text-ink">{currentClub.slug}</dd>
+                </div>
+                <div className="py-3 flex items-center justify-between gap-3">
+                  <dt className="text-muted">Visibility</dt>
+                  <dd>
+                    <StatusBadge status={currentClub.is_published ? 'PUBLISHED' : 'UNPUBLISHED'} />
+                  </dd>
+                </div>
+                <div className="py-3 flex justify-between gap-3">
+                  <dt className="text-muted">Convenor</dt>
+                  <dd className="font-semibold text-ink">
+                    {currentClub.manager_details?.name || user?.name}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </form>
         )}
       </section>
 
-      {/* SECTION 2: Membership Requests Adjudication Table */}
-      <section className="bg-surface p-8 md:p-12 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <section className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-3xl md:text-4xl text-ink">
-              Membership Applications.
-            </h2>
-            <p className="text-sm text-muted">
-              Approve or decline student applications for your assigned societies.
-            </p>
+            <h2 className="text-3xl font-bold text-ink">Membership applications</h2>
+            <p className="text-sm text-muted">Approve or decline incoming requests.</p>
           </div>
 
           <div role="group" aria-label="Filter applications by status" className="flex flex-wrap gap-2">
@@ -469,11 +454,11 @@ export default function ManagerDashboard() {
                 type="button"
                 aria-pressed={statusFilter === st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-4 py-2 text-sm font-medium transition-colors ${
+                className={
                   statusFilter === st
-                    ? 'bg-ink text-ground'
-                    : 'bg-ground text-ink hover:bg-surfaceAlt'
-                }`}
+                    ? 'ink-tag ink-tag-on py-1.5 px-3.5 text-xs cursor-pointer'
+                    : 'ink-tag ink-tag-out py-1.5 px-3.5 text-xs cursor-pointer hover:text-ink'
+                }
               >
                 {STATUS_LABELS[st]}
               </button>
@@ -482,57 +467,45 @@ export default function ManagerDashboard() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-muted">Loading membership requests...</p>
+          <p className="py-6 border-t border-ink text-sm text-muted">Loading requests…</p>
         ) : filteredRequests.length === 0 ? (
-          <div className="bg-ground p-8">
-            <p className="text-base text-muted">
-              No student membership requests match the selected filter.
-            </p>
-          </div>
+          <p className="py-6 border-t border-ink text-sm text-muted">
+            No membership requests match this filter.
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left border-collapse">
+          <div className="overflow-x-auto border-t border-ink">
+            <table className="w-full min-w-[720px] text-left border-collapse">
               <thead>
-                <tr className="bg-surfaceAlt text-ink text-sm">
-                  <th className="py-3.5 px-4 font-medium">Applicant</th>
-                  <th className="py-3.5 px-4 font-medium">Email</th>
-                  <th className="py-3.5 px-4 font-medium">Society</th>
-                  <th className="py-3.5 px-4 font-medium">Status</th>
-                  <th className="py-3.5 px-4 font-medium text-right">Decision</th>
+                <tr className="border-b border-rule text-xs font-semibold text-muted">
+                  <th className="py-3 pr-4">Applicant</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-4">Society</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 pl-4 text-right">Decision</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-4 divide-surface">
+              <tbody className="divide-y divide-rule text-sm">
                 {filteredRequests.map((req) => (
-                  <tr key={req.id} className="bg-ground text-sm">
-                    <td className="py-4 px-4 font-medium text-ink">
+                  <tr key={req.id}>
+                    <td className="py-4 pr-4 font-semibold text-ink">
                       {req.student_details?.name || `Student #${req.student}`}
                     </td>
-                    <td className="py-4 px-4 text-muted">
-                      {req.student_details?.email || '—'}
+                    <td className="py-4 px-4 text-xs font-mono text-muted">
+                      {req.student_details?.email || 'Not listed'}
                     </td>
-                    <td className="py-4 px-4 text-ink">
+                    <td className="py-4 px-4 text-ink-2">
                       {req.club_details?.name || `Club #${req.club}`}
                     </td>
                     <td className="py-4 px-4">
-                      <span
-                        className={`font-medium ${
-                          req.status === 'APPROVED'
-                            ? 'text-forest'
-                            : req.status === 'REJECTED'
-                            ? 'text-accent'
-                            : 'text-amber'
-                        }`}
-                      >
-                        {STATUS_LABELS[req.status] || req.status}
-                      </span>
+                      <StatusBadge status={req.status} />
                     </td>
-                    <td className="py-4 px-4 text-right">
+                    <td className="py-4 pl-4 text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
                           disabled={busyReqId === req.id || req.status === 'APPROVED'}
                           onClick={() => handleDecision(req.id, 'APPROVED')}
-                          className="px-3.5 py-1.5 bg-forest text-ground text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
+                          className="ink-btn ink-btn-primary ink-btn-sm"
                         >
                           Approve
                         </button>
@@ -540,9 +513,9 @@ export default function ManagerDashboard() {
                           type="button"
                           disabled={busyReqId === req.id || req.status === 'REJECTED'}
                           onClick={() => handleDecision(req.id, 'REJECTED')}
-                          className="px-3.5 py-1.5 bg-accent text-ground text-xs font-medium hover:bg-accentHover transition-colors disabled:opacity-40"
+                          className="ink-btn ink-btn-danger ink-btn-sm"
                         >
-                          Reject
+                          Decline
                         </button>
                       </div>
                     </td>

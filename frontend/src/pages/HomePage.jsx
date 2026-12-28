@@ -1,65 +1,135 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../api/client';
-import ClubCard from '../components/ClubCard';
-import ClubVisualPlate, { formatCategory } from '../components/ClubVisualPlate';
+import { formatCategory, getCategoryShort } from '../components/ClubVisualPlate';
+import ImagePlaceholder from '../components/ImagePlaceholder';
+import StatusBadge from '../components/StatusBadge';
 
 const CAMPUS_WINDOWS = [
   {
     id: 'ALL',
-    label: 'All Campus Windows',
-    venue: 'TSC, Faculty Labs & Zahir Raihan Auditorium',
+    label: 'All windows',
+    venue: 'TSC, faculty labs, and Zahir Raihan Auditorium',
     categories: ['TECHNOLOGY', 'ACADEMIC', 'ARTS', 'SPORTS', 'COMMUNITY'],
   },
   {
     id: 'LABS',
-    label: 'Evening Faculty Labs (5 PM – 8 PM)',
-    venue: 'Mathematical & Physical Sciences Building',
+    label: 'Evening labs (5 to 8 pm)',
+    venue: 'Mathematical and Physical Sciences Building',
     categories: ['TECHNOLOGY'],
   },
   {
     id: 'TSC',
-    label: 'Afternoon TSC Plinth (3 PM – 6 PM)',
+    label: 'Afternoon TSC (3 to 6 pm)',
     venue: 'Teacher-Student Centre Amphitheatre',
     categories: ['ACADEMIC', 'COMMUNITY'],
   },
   {
     id: 'AUDITORIUM',
-    label: 'Weekend Lakeside & Auditorium (10 AM – 4 PM)',
-    venue: 'Zahir Raihan Auditorium & Prantik Lake',
+    label: 'Weekend arts (10 am to 4 pm)',
+    venue: 'Zahir Raihan Auditorium and Prantik Lake',
     categories: ['ARTS', 'SPORTS'],
+  },
+];
+
+const CAMPUS_ACTIVITIES = [
+  {
+    id: 'act-rover-sprint',
+    type: 'UPCOMING',
+    date: '04 Jan',
+    time: '5:30 pm',
+    title: 'Autonomous rover prototype sprint',
+    clubName: 'Robotics Club',
+    clubSlug: 'robotics-club',
+    venue: 'MPS Faculty Robotics Lab',
+    summary: 'Open bench session on sensor calibration, navigation, and chassis testing.',
+  },
+  {
+    id: 'act-debate-motion',
+    type: 'UPCOMING',
+    date: '09 Jan',
+    time: '3:30 pm',
+    title: 'Winter parliamentary open motion',
+    clubName: 'Debate Society',
+    clubSlug: 'debate-society',
+    venue: 'TSC Amphitheatre',
+    summary: 'British Parliamentary round with adjudication feedback for new speakers.',
+  },
+  {
+    id: 'act-lake-photowalk',
+    type: 'UPCOMING',
+    date: '12 Jan',
+    time: '6:30 am',
+    title: 'Migratory bird sunrise photo walk',
+    clubName: 'Photography Club',
+    clubSlug: 'photography-club',
+    venue: 'Prantik Lake Bank',
+    summary: 'Field walk covering telephoto framing and natural morning light.',
+  },
+  {
+    id: 'act-pcb-clinic',
+    type: 'RECENT',
+    date: '18 Dec',
+    time: '4:00 pm',
+    title: 'Embedded PCB and soldering clinic',
+    clubName: 'Robotics Club',
+    clubSlug: 'robotics-club',
+    venue: 'MPS Lab Room 204',
+    summary: 'Junior cohorts assembled microcontroller breakout boards.',
+  },
+  {
+    id: 'act-interhall-final',
+    type: 'RECENT',
+    date: '14 Dec',
+    time: '5:00 pm',
+    title: 'Inter-hall debate showcase final',
+    clubName: 'Debate Society',
+    clubSlug: 'debate-society',
+    venue: 'Zahir Raihan Auditorium',
+    summary: 'Final round on higher-education policy across campus halls.',
+  },
+  {
+    id: 'act-darkroom-exhibit',
+    type: 'RECENT',
+    date: '06 Dec',
+    time: '11:00 am',
+    title: 'Monsoon archive print exhibition',
+    clubName: 'Photography Club',
+    clubSlug: 'photography-club',
+    venue: 'Zahir Raihan Gallery Hall',
+    summary: 'Forty monochrome campus prints captured during the autumn term.',
   },
 ];
 
 const DISCIPLINES = [
   {
     code: 'TECHNOLOGY',
-    title: 'Technology & Engineering',
-    summary: 'Autonomous rovers, embedded hardware, and competitive systems workshops.',
+    title: 'Technology and engineering',
+    summary: 'Autonomous rovers, embedded hardware, and systems workshops.',
     meetingSpot: 'MPS Faculty Lab Wing',
   },
   {
     code: 'ACADEMIC',
-    title: 'Academic & Rhetoric',
-    summary: 'Parliamentary debate motions, public policy forums, and research reading circles.',
+    title: 'Academic and rhetoric',
+    summary: 'Parliamentary debate motions, policy forums, and reading circles.',
     meetingSpot: 'TSC Seminar Hall',
   },
   {
     code: 'ARTS',
-    title: 'Visual & Performing Arts',
-    summary: 'Analogue darkroom walks, campus biodiversity photography, and stage exhibitions.',
+    title: 'Visual and performing arts',
+    summary: 'Analogue darkroom walks, campus photography, and exhibitions.',
     meetingSpot: 'Zahir Raihan Auditorium',
   },
   {
     code: 'SPORTS',
-    title: 'Athletics & Field Sports',
-    summary: 'Inter-hall tournaments, endurance training, and central playground fixtures.',
+    title: 'Athletics and field sports',
+    summary: 'Inter-hall tournaments, endurance training, and playground fixtures.',
     meetingSpot: 'Central Gymnasium Ground',
   },
   {
     code: 'COMMUNITY',
-    title: 'Community & Service',
-    summary: 'Environmental conservation, migratory bird census, and campus welfare drives.',
+    title: 'Community and service',
+    summary: 'Environmental conservation, bird census, and campus welfare drives.',
     meetingSpot: 'Chourangi Square',
   },
 ];
@@ -67,7 +137,9 @@ const DISCIPLINES = [
 export default function HomePage() {
   const [clubs, setClubs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [quickFilter, setQuickFilter] = useState('');
   const [selectedWindow, setSelectedWindow] = useState('ALL');
+  const [activityFilter, setActivityFilter] = useState('ALL');
 
   useEffect(() => {
     let active = true;
@@ -85,6 +157,17 @@ export default function HomePage() {
     };
   }, []);
 
+  const quickFilteredClubs = useMemo(() => {
+    const q = quickFilter.trim().toLowerCase();
+    if (!q) return clubs;
+    return clubs.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q)
+    );
+  }, [clubs, quickFilter]);
+
   const currentWindowObj = useMemo(
     () => CAMPUS_WINDOWS.find((w) => w.id === selectedWindow) || CAMPUS_WINDOWS[0],
     [selectedWindow]
@@ -95,220 +178,301 @@ export default function HomePage() {
     return clubs.filter((c) => currentWindowObj.categories.includes(c.category));
   }, [clubs, selectedWindow, currentWindowObj]);
 
-  const spotlightClub = matchedClubs[0] || clubs[0] || null;
+  const clubSlugs = useMemo(() => new Set(clubs.map((c) => c.slug)), [clubs]);
+
+  const filteredActivities = useMemo(() => {
+    if (activityFilter === 'ALL') return CAMPUS_ACTIVITIES;
+    return CAMPUS_ACTIVITIES.filter((item) => item.type === activityFilter);
+  }, [activityFilter]);
 
   return (
     <main>
-      {/* SECTION 1: Hero Blueprint */}
-      <section className="max-w-[1360px] mx-auto px-6 md:px-8 pt-14 pb-24 md:pt-20 md:pb-36">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-end">
-          <div className="lg:col-span-7 space-y-8">
-            <h1 className="font-display text-[2.6rem] sm:text-7xl lg:text-[5.4rem] text-ink">
-              Jahangirnagar Student Societies.
+      {/* SECTION 1: Hero with image placeholder on the right */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 pt-14 pb-16 md:pt-20 md:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-16 items-center">
+          <div className="space-y-6">
+            <h1 className="text-5xl sm:text-6xl lg:text-[4.25rem] font-bold text-ink leading-[1.0]">
+              Jahangirnagar student societies.
             </h1>
 
-            <p className="text-lg md:text-xl text-ink max-w-2xl leading-relaxed">
-              The official registry of autonomous clubs, debate unions, and research collectives
-              at Jahangirnagar University. Inspect active rosters and apply for membership with
-              your student credentials.
+            <p className="text-lg text-ink-2 max-w-[40ch] leading-relaxed">
+              Read each club charter, check open rosters, and apply online.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-              <Link className="px-7 py-4 bg-accent text-ground text-base font-medium hover:bg-accentHover transition-colors" to="/clubs">
-                Browse All Societies
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <Link className="ink-btn ink-btn-primary" to="/clubs">
+                Browse directory
               </Link>
-              <Link className="px-7 py-4 bg-surface text-ink text-base font-medium hover:bg-surfaceAlt transition-colors" to="/register">
-                Student Registration
+              <Link className="ink-btn" to="/register">
+                Join as student
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-surface p-8 md:p-10 space-y-6">
-            {spotlightClub ? (
-              <>
-                <ClubVisualPlate club={spotlightClub} className="w-full h-64"/>
-                <div className="space-y-2">
-                  <h2 className="font-display text-3xl text-ink">
-                    {spotlightClub.name}
-                  </h2>
-                  <p className="text-sm text-muted">
-                    {formatCategory(spotlightClub.category)} · {spotlightClub.member_count || 0} active members
-                  </p>
-                  <p className="text-base text-ink line-clamp-2">
-                    {spotlightClub.description}
-                  </p>
-                </div>
-                <Link className="inline-block px-5 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to={`/clubs/${spotlightClub.slug}`}>
-                  Open Society Dossier
-                </Link>
-              </>
-            ) : (
-              <div className="py-12">
-                <p className="text-base text-muted">
-                  {loading ? 'Loading campus registry...' : 'No published societies yet.'}
-                </p>
-              </div>
-            )}
+          <div className="min-w-0">
+            <ImagePlaceholder
+              label="Campus hero image placeholder"
+              hint="Attach a campus or student life photo (recommended 1600 by 1000 px)"
+              className="w-full h-[300px] sm:h-[380px] lg:h-[420px]"
+            />
           </div>
         </div>
       </section>
 
-      {/* SECTION 2: The Live Thing — Interactive Campus Session & Discipline Matcher */}
-      <section className="bg-surface py-24 md:py-32">
-        <div className="max-w-[1360px] mx-auto px-6 md:px-8 space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-7 space-y-4">
-              <h2 className="font-display text-4xl md:text-6xl text-ink">
-                Match Your Campus Hours.
+      {/* SECTION 2: Live society finder (moved below hero) */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-16 md:py-24 border-t border-rule space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-16 items-end">
+          <div className="space-y-2">
+            <h2 className="text-3xl sm:text-4xl font-bold text-ink">
+              Find a society
+            </h2>
+            <p className="text-base text-ink-2 max-w-[44ch]">
+              Live registry from the campus directory. Select any row to open its full dossier.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="home-quick-filter" className="ink-label">
+              Search societies
+            </label>
+            <input
+              id="home-quick-filter"
+              type="search"
+              value={quickFilter}
+              onChange={(e) => setQuickFilter(e.target.value)}
+              placeholder="Robotics, debate, photography"
+              className="ink-input"
+            />
+          </div>
+        </div>
+
+        <div className="ink-ruled">
+          {loading ? (
+            <p className="py-5 text-sm text-muted">Loading society list…</p>
+          ) : quickFilteredClubs.length === 0 ? (
+            <p className="py-5 text-sm text-muted">
+              No published society matches that search.
+            </p>
+          ) : (
+            quickFilteredClubs.map((club) => (
+              <Link
+                key={club.id}
+                to={`/clubs/${club.slug}`}
+                className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] items-center gap-x-6 gap-y-1 py-4 hover:bg-paper-2 px-2 -mx-2 rounded-control transition-colors"
+              >
+                <span className="text-base font-semibold text-ink truncate">
+                  {club.name}
+                </span>
+                <span className="hidden sm:block text-sm text-muted truncate">
+                  {getCategoryShort(club.category)}
+                </span>
+                <span className="ink-tag ink-tag-in tabular-nums justify-self-end">
+                  {club.member_count || 0} in
+                </span>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* SECTION 3: Recent & Upcoming Activities (paper-2 band) */}
+      <section className="bg-paper-2 border-y border-rule py-20 md:py-24">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-[60ch]">
+              <h2 className="text-4xl md:text-5xl font-bold text-ink">
+                Recent and upcoming activities
               </h2>
-              <p className="text-base md:text-lg text-ink max-w-xl">
-                Choose when you are free between lectures to see which societies convene at that
-                hour and venue across Savar campus.
+              <p className="text-base text-ink-2">
+                Workshops, debates, and exhibitions across campus. Sample highlights preview until
+                the events API is connected.
               </p>
             </div>
-            <div className="lg:col-span-5 text-left lg:text-right">
-              <p className="text-sm text-muted">
-                Active Venue: <span className="text-ink font-medium">{currentWindowObj.venue}</span>
-              </p>
+
+            <div role="group" aria-label="Filter activities by timing" className="flex flex-wrap gap-2">
+              {[
+                { id: 'ALL', label: 'All' },
+                { id: 'UPCOMING', label: 'Upcoming' },
+                { id: 'RECENT', label: 'Recent' },
+              ].map((tab) => {
+                const active = activityFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setActivityFilter(tab.id)}
+                    className={
+                      active
+                        ? 'ink-tag ink-tag-on py-2 px-4 text-sm cursor-pointer'
+                        : 'ink-tag ink-tag-out py-2 px-4 text-sm cursor-pointer hover:text-ink'
+                    }
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter societies by weekly campus session window"
-            className="flex flex-wrap gap-3"
-          >
-            {CAMPUS_WINDOWS.map((win) => {
-              const active = win.id === selectedWindow;
+          <div className="ink-ruled">
+            {filteredActivities.map((item) => {
+              const targetHref = clubSlugs.has(item.clubSlug)
+                ? `/clubs/${item.clubSlug}`
+                : '/clubs';
               return (
-                <button
-                  key={win.id}
-                  type="button"
-                  onClick={() => setSelectedWindow(win.id)}
-                  className={`px-5 py-3 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-ink text-ground'
-                      : 'bg-ground text-ink hover:bg-surfaceAlt'
-                  }`}
+                <article
+                  key={item.id}
+                  className="grid grid-cols-1 md:grid-cols-[128px_96px_minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-x-6 gap-y-3 py-6 items-start md:items-center"
                 >
-                  {win.label}
-                </button>
+                  <ImagePlaceholder
+                    label="Event photo"
+                    compact
+                    className="w-full md:w-32 h-24 md:h-20"
+                  />
+
+                  <div className="font-mono text-sm text-ink tabular-nums">
+                    <div>{item.date}</div>
+                    <div className="text-xs text-muted">{item.time}</div>
+                  </div>
+
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="text-lg font-bold text-ink leading-snug">
+                      <Link className="hover:text-accent transition-colors" to={targetHref}>
+                        {item.title}
+                      </Link>
+                    </h3>
+                    <p className="text-sm text-muted max-w-[54ch]">{item.summary}</p>
+                  </div>
+
+                  <div className="text-sm text-ink-2">
+                    <div className="font-semibold text-ink">{item.clubName}</div>
+                    <div className="text-xs text-muted">{item.venue}</div>
+                  </div>
+
+                  <div className="md:justify-self-end">
+                    <StatusBadge status={item.type} />
+                  </div>
+                </article>
               );
             })}
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {matchedClubs.length > 0 ? (
-              matchedClubs.map((club) => (
-                <div
-                  key={club.id}
-                  className="lg:col-span-4 bg-ground p-8 flex flex-col justify-between space-y-6"
-                >
-                  <div className="space-y-4">
-                    <ClubVisualPlate club={club} className="w-full h-48"/>
-                    <h3 className="font-display text-3xl text-ink">
-                      {club.name}
-                    </h3>
-                    <p className="text-sm text-muted">
-                      {formatCategory(club.category)} · Convenor: {club.manager_details?.name || 'Assigned Faculty'}
-                    </p>
-                    <p className="text-base text-ink">
-                      {club.description}
-                    </p>
-                  </div>
-                  <div className="pt-2 flex items-center justify-between">
-                    <span className="text-sm text-muted">
-                      {club.member_count || 0} enrolled
-                    </span>
-                    <Link className="px-4 py-2 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors" to={`/clubs/${club.slug}`}>
-                      Inspect &amp; Join
-                    </Link>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="lg:col-span-12 bg-ground p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <h3 className="font-display text-3xl text-ink">
-                    No societies scheduled in this exact window.
-                  </h3>
-                  <p className="text-base text-muted">
-                    Reset the session filter to view all registered university clubs.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedWindow('ALL')}
-                  className="px-5 py-3 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors"
-                >
-                  Show All Windows
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </section>
 
-      {/* SECTION 3: Featured Societies Dossier */}
-      <section className="max-w-[1360px] mx-auto px-6 md:px-8 py-24 md:py-36 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-8 space-y-3">
-            <h2 className="font-display text-4xl md:text-6xl text-ink">
-              Chartered Campus Collectives.
+      {/* SECTION 3: Campus session timetable */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20 md:py-28 space-y-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-[56ch]">
+            <h2 className="text-4xl md:text-5xl font-bold text-ink">
+              Match your campus hours
             </h2>
-            <p className="text-base md:text-lg text-ink max-w-2xl">
-              Every listed organization maintains an audited student roster, an assigned club
-              manager, and direct membership applications.
+            <p className="text-base text-ink-2">
+              Pick a time between lectures to see which societies meet then.
             </p>
           </div>
-          <div className="lg:col-span-4 lg:text-right">
-            <Link className="inline-block px-6 py-3 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to="/clubs">
-              Open Full Directory ({clubs.length})
-            </Link>
-          </div>
+          <p className="text-sm text-muted">{currentWindowObj.venue}</p>
         </div>
 
-        <div className="space-y-8">
-          {clubs.map((club) => (
-            <ClubCard key={club.id} club={club} featured/>
-          ))}
+        <div
+          role="group"
+          aria-label="Filter societies by weekly campus session window"
+          className="flex flex-wrap gap-2"
+        >
+          {CAMPUS_WINDOWS.map((win) => {
+            const active = win.id === selectedWindow;
+            return (
+              <button
+                key={win.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedWindow(win.id)}
+                className={
+                  active
+                    ? 'ink-btn ink-btn-primary ink-btn-sm'
+                    : 'ink-btn ink-btn-sm'
+                }
+              >
+                {win.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="ink-ruled">
+          {matchedClubs.length > 0 ? (
+            matchedClubs.map((club) => (
+              <article
+                key={club.id}
+                className="grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_auto] gap-x-8 gap-y-2 py-6 items-start md:items-center"
+              >
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold text-ink">
+                    <Link className="hover:text-accent transition-colors" to={`/clubs/${club.slug}`}>
+                      {club.name}
+                    </Link>
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">{formatCategory(club.category)}</p>
+                </div>
+
+                <p className="text-sm text-ink-2 max-w-[62ch]">{club.description}</p>
+
+                <div className="flex items-center gap-3 md:justify-self-end">
+                  <span className="ink-tag ink-tag-in tabular-nums">
+                    {club.member_count || 0} in
+                  </span>
+                  <Link
+                    className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent whitespace-nowrap"
+                    to={`/clubs/${club.slug}`}
+                  >
+                    Open
+                  </Link>
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm text-muted">No societies scheduled in this exact window.</p>
+              <button type="button" onClick={() => setSelectedWindow('ALL')} className="ink-btn ink-btn-sm">
+                Show all windows
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* SECTION 4: Full-Field Discipline Almanac */}
-      <section className="bg-ink text-ground py-24 md:py-32">
-        <div className="max-w-[1360px] mx-auto px-6 md:px-8 space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-7 space-y-3">
-              <h2 className="font-display text-4xl md:text-6xl text-ground">
-                Five Campus Disciplines.
+      {/* SECTION 4: Five Campus Disciplines (ink band) */}
+      <section className="bg-ink text-paper py-20 md:py-28">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-[54ch]">
+              <h2 className="text-4xl md:text-5xl font-bold text-paper">
+                Five campus disciplines
               </h2>
-              <p className="text-base md:text-lg text-surface max-w-xl">
-                Select a discipline below to filter the directory directly by academic or
-                extracurricular domain.
+              <p className="text-base text-paper-3">
+                Jump directly into the directory filtered by domain.
               </p>
             </div>
-            <div className="lg:col-span-5 lg:text-right">
-              <Link className="inline-block px-6 py-3 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors" to="/clubs">
-                Search All Categories
-              </Link>
-            </div>
+            <Link
+              className="inline-flex items-center justify-center rounded-control bg-paper px-5 py-2.5 text-sm font-semibold text-ink hover:bg-accent-soft hover:text-accent-soft-ink whitespace-nowrap shrink-0 transition-colors"
+              to="/clubs"
+            >
+              View full directory
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+          <div className="border-t border-paper-3/30">
             {DISCIPLINES.map((item) => (
-              <Link key={item.code} className="bg-[#22201D] p-6 flex flex-col justify-between space-y-8 hover:bg-accent transition-colors group" to={`/clubs?category=${item.code}`}>
-                <div className="space-y-3">
-                  <h3 className="font-display text-2xl text-ground">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-surface leading-relaxed">
-                    {item.summary}
-                  </p>
-                </div>
-                <p className="text-sm text-surfaceAlt group-hover:text-ground">
-                  Venue: {item.meetingSpot}
-                </p>
+              <Link
+                key={item.code}
+                to={`/clubs?category=${item.code}`}
+                className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] gap-x-8 gap-y-1 py-6 border-b border-paper-3/25 items-baseline hover:border-paper transition-colors"
+              >
+                <span className="text-xl font-bold text-paper">{item.title}</span>
+                <span className="text-sm text-paper-3">{item.summary}</span>
+                <span className="text-xs text-paper-3 md:text-right whitespace-nowrap">
+                  {item.meetingSpot}
+                </span>
               </Link>
             ))}
           </div>

@@ -8,8 +8,8 @@ export default function ProtectedRoute({ allowedRoles, children }) {
 
   if (loading) {
     return (
-      <div className="max-w-[1360px] mx-auto px-6 py-24">
-        <p className="text-base text-muted">Verifying session...</p>
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-24">
+        <p className="text-sm text-muted">Verifying session…</p>
       </div>
     );
   }

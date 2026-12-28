@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ClubVisualPlate, { formatCategory } from '../components/ClubVisualPlate';
+import StatusBadge from '../components/StatusBadge';
 
 export default function ClubProfilePage() {
   const { slug } = useParams();
@@ -70,7 +71,7 @@ export default function ClubProfilePage() {
       setMyMembership(res.data);
       setFeedback({
         type: 'success',
-        text: 'Your membership application has been submitted to the Club Manager for review.',
+        text: 'Application submitted for manager review.',
       });
       await fetchClubData();
     } catch (err) {
@@ -93,9 +94,7 @@ export default function ClubProfilePage() {
       setMyMembership(null);
       setFeedback({
         type: 'success',
-        text: wasApproved
-          ? 'You have left the society roster.'
-          : 'Your pending application has been withdrawn.',
+        text: wasApproved ? 'You have left the society roster.' : 'Application withdrawn.',
       });
       await fetchClubData();
     } catch (err) {
@@ -110,78 +109,79 @@ export default function ClubProfilePage() {
 
   if (loading) {
     return (
-      <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-20">
-        <p className="text-base text-muted">Loading society dossier...</p>
+      <main className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20">
+        <p className="text-sm text-muted">Loading society dossier…</p>
       </main>
     );
   }
 
   if (notFound || !club) {
     return (
-      <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-24 space-y-6">
-        <h1 className="font-display text-5xl md:text-6xl text-ink">
-          Society Not Found.
-        </h1>
-        <p className="text-base text-muted max-w-xl">
-          No chartered club exists at slug &ldquo;{slug}&rdquo;. Return to the directory to browse
-          active organizations.
-        </p>
-        <Link className="inline-block px-6 py-3 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to="/clubs">
-          Back to Club Directory
-        </Link>
+      <main className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20">
+        <div className="ink-well p-10 space-y-4 max-w-xl">
+          <h1 className="text-4xl font-bold text-ink">Society not found</h1>
+          <p className="text-sm text-ink-2">
+            No chartered club exists at slug <code>{slug}</code>.
+          </p>
+          <Link className="ink-btn ink-btn-primary ink-btn-sm" to="/clubs">
+            Back to directory
+          </Link>
+        </div>
       </main>
     );
   }
 
   const signInTo = `/login?next=${encodeURIComponent(`/clubs/${club.slug}`)}`;
-
-  const socialEntries = Object.entries(club.social_links || {}).filter(
-    ([, url]) => Boolean(url)
-  );
+  const socialEntries = Object.entries(club.social_links || {}).filter(([, url]) => Boolean(url));
 
   return (
-    <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-14 md:py-24 space-y-20">
-      {/* Top Breadcrumb Link */}
+    <main className="max-w-[1360px] mx-auto px-5 sm:px-8 py-12 md:py-16 space-y-16">
       <div>
-        <Link className="text-sm font-medium text-muted hover:text-accent transition-colors" to="/clubs">
-          &larr; Return to Club Directory
+        <Link
+          className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent"
+          to="/clubs"
+        >
+          Back to directory
         </Link>
       </div>
 
-      {/* SECTION 1: Club Dossier Hero & Smart Membership Action */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <div className="lg:col-span-7 space-y-6">
-          <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl text-ink">
-            {club.name}
-          </h1>
+      <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 items-start">
+        <div className="space-y-8 min-w-0">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="ink-tag ink-tag-out">{formatCategory(club.category)}</span>
+              <span className="ink-tag ink-tag-in tabular-nums">
+                {club.member_count || 0} {club.member_count === 1 ? 'member' : 'members'}
+              </span>
+            </div>
 
-          <p className="text-base text-muted">
-            {formatCategory(club.category)} · {club.member_count || 0} approved{' '}
-            {club.member_count === 1 ? 'member' : 'members'}
-          </p>
+            <h1 className="text-4xl sm:text-5xl font-bold text-ink">{club.name}</h1>
 
-          <p className="text-lg md:text-xl text-ink leading-relaxed max-w-2xl">
-            {club.description}
-          </p>
+            <p className="text-base sm:text-lg text-ink-2 max-w-[62ch] leading-relaxed">
+              {club.description}
+            </p>
+          </div>
 
-          {/* Smart Contextual Action Box */}
-          <div className="bg-surface p-6 md:p-8 space-y-4 max-w-2xl">
-            <h2 className="font-display text-2xl md:text-3xl text-ink">
-              Membership Standing
-            </h2>
+          <div className="ink-well p-6 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-2xl font-bold text-ink">Membership standing</h2>
+              {user?.role === 'STUDENT' && myMembership && (
+                <StatusBadge status={myMembership.status} />
+              )}
+            </div>
 
             {!user && (
               <div className="space-y-4">
-                <p className="text-base text-ink">
-                  Sign in with your Jahangirnagar University student account to apply for
-                  membership or view the full member roster.
+                <p className="text-sm text-ink-2">
+                  Sign in with your university student account to apply or view the full member
+                  roster.
                 </p>
                 <div className="flex flex-wrap gap-3">
-                  <Link className="px-6 py-3 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors" to={signInTo}>
-                    Sign in to Apply
+                  <Link className="ink-btn ink-btn-primary" to={signInTo}>
+                    Sign in to apply
                   </Link>
-                  <Link className="px-6 py-3 bg-ground text-ink text-sm font-medium hover:bg-surfaceAlt transition-colors" to="/register">
-                    Create Student Account
+                  <Link className="ink-btn" to="/register">
+                    Create account
                   </Link>
                 </div>
               </div>
@@ -191,69 +191,64 @@ export default function ClubProfilePage() {
               <div className="space-y-4">
                 {!myMembership && (
                   <>
-                    <p className="text-base text-ink">
+                    <p className="text-sm text-ink-2">
                       Applications are reviewed directly by the assigned Club Manager.
                     </p>
                     <button
                       type="button"
                       disabled={actionLoading}
                       onClick={handleJoinOrReapply}
-                      className="px-7 py-3.5 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
+                      className="ink-btn ink-btn-primary"
                     >
-                      {actionLoading ? 'Submitting Application...' : 'Join Club'}
+                      {actionLoading ? 'Submitting…' : 'Join club'}
                     </button>
                   </>
                 )}
 
                 {myMembership?.status === 'PENDING' && (
                   <>
-                    <p className="text-base text-ink">
-                      Your application is currently pending review by{' '}
-                      <span className="font-medium">
-                        {club.manager_details?.name || 'the Club Manager'}
-                      </span>
-                      .
+                    <p className="text-sm text-ink-2">
+                      Pending review by {club.manager_details?.name || 'the Club Manager'}.
                     </p>
                     <button
                       type="button"
                       disabled={actionLoading}
                       onClick={handleWithdrawOrLeave}
-                      className="px-7 py-3.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors disabled:opacity-50"
+                      className="ink-btn"
                     >
-                      {actionLoading ? 'Processing...' : 'Application Pending — Withdraw'}
+                      {actionLoading ? 'Processing…' : 'Withdraw application'}
                     </button>
                   </>
                 )}
 
                 {myMembership?.status === 'APPROVED' && (
                   <>
-                    <p className="text-base text-forest font-medium">
-                      You are an active, approved member of {club.name}.
+                    <p className="text-sm font-semibold text-accent-soft-ink">
+                      You are an active member of {club.name}.
                     </p>
                     <button
                       type="button"
                       disabled={actionLoading}
                       onClick={handleWithdrawOrLeave}
-                      className="px-7 py-3.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors disabled:opacity-50"
+                      className="ink-btn ink-btn-danger"
                     >
-                      {actionLoading ? 'Processing...' : 'Joined ✓ — Leave Club'}
+                      {actionLoading ? 'Processing…' : 'Leave club'}
                     </button>
                   </>
                 )}
 
                 {myMembership?.status === 'REJECTED' && (
                   <>
-                    <p className="text-base text-accent">
-                      Your previous application was declined. You may submit a fresh application
-                      for reconsideration.
+                    <p className="text-sm text-danger">
+                      Your previous application was declined. You may reapply for reconsideration.
                     </p>
                     <button
                       type="button"
                       disabled={actionLoading}
                       onClick={handleJoinOrReapply}
-                      className="px-7 py-3.5 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
+                      className="ink-btn ink-btn-primary"
                     >
-                      {actionLoading ? 'Reapplying...' : 'Application Rejected — Reapply'}
+                      {actionLoading ? 'Reapplying…' : 'Reapply'}
                     </button>
                   </>
                 )}
@@ -262,14 +257,14 @@ export default function ClubProfilePage() {
 
             {user?.role === 'CLUB_MANAGER' && (
               <div className="space-y-3">
-                <p className="text-base text-ink">
+                <p className="text-sm text-ink-2">
                   {Number(club.manager) === user.id
-                    ? 'You are the assigned Club Manager for this society.'
-                    : 'You are signed in with a Club Manager account.'}
+                    ? 'You are the assigned manager for this society.'
+                    : 'Signed in as a Club Manager.'}
                 </p>
                 {Number(club.manager) === user.id && (
-                  <Link className="inline-block px-6 py-3 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to="/dashboard/manager">
-                    Open Manager Desk
+                  <Link className="ink-btn ink-btn-primary ink-btn-sm" to="/dashboard/manager">
+                    Open manager desk
                   </Link>
                 )}
               </div>
@@ -277,20 +272,21 @@ export default function ClubProfilePage() {
 
             {user?.role === 'ADMIN' && (
               <div className="space-y-3">
-                <p className="text-base text-ink">
-                  Signed in as University Administrator. You may reassign the manager or edit
-                  publication status from the Admin Desk.
+                <p className="text-sm text-ink-2">
+                  Signed in as Administrator. Manage visibility and convenor assignment from the
+                  Admin Desk.
                 </p>
-                <Link className="inline-block px-6 py-3 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to="/dashboard/admin">
-                  Manage in Admin Desk
+                <Link className="ink-btn ink-btn-primary ink-btn-sm" to="/dashboard/admin">
+                  Open admin desk
                 </Link>
               </div>
             )}
 
             {feedback.text && (
               <p
-                className={`text-sm font-medium pt-2 ${
-                  feedback.type === 'error' ? 'text-accent' : 'text-forest'
+                role="status"
+                className={`text-sm font-semibold ${
+                  feedback.type === 'error' ? 'text-danger' : 'text-accent-soft-ink'
                 }`}
               >
                 {feedback.text}
@@ -299,51 +295,49 @@ export default function ClubProfilePage() {
           </div>
         </div>
 
-        {/* Right Column: Visual Plate & Official Registry Metadata */}
-        <div className="lg:col-span-5 space-y-6">
-          <ClubVisualPlate club={club} className="w-full h-80"/>
+        <div className="space-y-8 min-w-0">
+          <ClubVisualPlate club={club} className="w-full h-64 sm:h-72" />
 
-          <div className="bg-surface p-8 space-y-6">
-            <h2 className="font-display text-3xl text-ink">
-              Society Registry Details
-            </h2>
-
-            <dl className="space-y-4 text-sm">
-              <div className="bg-ground p-4">
-                <dt className="text-muted">Assigned Club Manager</dt>
-                <dd className="text-base font-medium text-ink mt-0.5">
-                  {club.manager_details?.name || 'Unassigned'}
+          <div className="space-y-3">
+            <h2 className="text-2xl font-bold text-ink">Registry details</h2>
+            <dl className="ink-ruled text-sm">
+              <div className="py-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-4">
+                <dt className="text-muted">Manager</dt>
+                <dd className="min-w-0">
+                  <div className="font-semibold text-ink">
+                    {club.manager_details?.name || 'Unassigned'}
+                  </div>
+                  {club.manager_details?.email && (
+                    <div className="text-xs text-muted truncate">{club.manager_details.email}</div>
+                  )}
                 </dd>
-                {club.manager_details?.email && (
-                  <dd className="text-sm text-muted">{club.manager_details.email}</dd>
-                )}
               </div>
 
-              <div className="bg-ground p-4">
-                <dt className="text-muted">Official Contact Email</dt>
-                <dd className="text-base font-medium text-ink mt-0.5">
+              <div className="py-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-4">
+                <dt className="text-muted">Contact</dt>
+                <dd className="min-w-0 truncate">
                   {club.contact_email ? (
                     <a
                       href={`mailto:${club.contact_email}`}
-                      className="hover:text-accent transition-colors"
+                      className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent"
                     >
                       {club.contact_email}
                     </a>
                   ) : (
-                    'Not listed'
+                    <span className="text-muted">Not listed</span>
                   )}
                 </dd>
               </div>
 
               {club.website && (
-                <div className="bg-ground p-4">
-                  <dt className="text-muted">External Website</dt>
-                  <dd className="text-base font-medium text-ink mt-0.5 truncate">
+                <div className="py-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-4">
+                  <dt className="text-muted">Website</dt>
+                  <dd className="min-w-0 truncate">
                     <a
                       href={club.website}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-accent hover:underline"
+                      className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent"
                     >
                       {club.website}
                     </a>
@@ -352,16 +346,16 @@ export default function ClubProfilePage() {
               )}
 
               {socialEntries.length > 0 && (
-                <div className="bg-ground p-4 space-y-2">
-                  <dt className="text-muted">External Channels</dt>
-                  <dd className="flex flex-wrap gap-3 pt-1">
+                <div className="py-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-4">
+                  <dt className="text-muted">Channels</dt>
+                  <dd className="flex flex-wrap gap-3">
                     {socialEntries.map(([platform, url]) => (
                       <a
                         key={platform}
                         href={url}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-3 py-1.5 bg-surface text-ink text-xs font-medium capitalize hover:bg-accent hover:text-ground transition-colors"
+                        className="font-semibold capitalize text-ink underline decoration-rule underline-offset-4 hover:decoration-accent"
                       >
                         {platform}
                       </a>
@@ -374,49 +368,48 @@ export default function ClubProfilePage() {
         </div>
       </section>
 
-      {/* SECTION 2: Approved Member Roster */}
-      <section className="bg-surface p-8 md:p-12 space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-          <div className="lg:col-span-8 space-y-2">
-            <h2 className="font-display text-4xl md:text-5xl text-ink">
-              Approved Member Roster.
-            </h2>
-            <p className="text-base text-muted">
-              Verified students currently holding active membership in {club.name}.
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-3xl font-bold text-ink">Approved member roster</h2>
+            <p className="text-sm text-muted">
+              Students holding active membership in {club.name}.
             </p>
           </div>
-          <div className="lg:col-span-4 lg:text-right">
-            <span className="text-sm font-medium text-ink">
-              Total Enrolled: {club.member_count || 0}
-            </span>
-          </div>
+          <span className="font-mono text-sm text-ink tabular-nums">
+            {club.member_count || 0} enrolled
+          </span>
         </div>
 
         {!user ? (
-          <div className="bg-ground p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-base text-ink">
-              Sign in with your university account to view individual member names and emails.
+          <div className="ink-well p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <p className="text-sm text-ink-2">
+              Sign in with your university account to view member names and emails.
             </p>
-            <Link className="px-5 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors shrink-0" to={signInTo}>
-              Sign in to View Roster
+            <Link className="ink-btn ink-btn-primary ink-btn-sm shrink-0" to={signInTo}>
+              Sign in to view roster
             </Link>
           </div>
         ) : members.length === 0 ? (
-          <div className="bg-ground p-8">
-            <p className="text-base text-muted">
-              No approved student members on the roster yet.
-            </p>
-          </div>
+          <p className="py-6 border-t border-ink text-sm text-muted">
+            No approved student members on the roster yet.
+          </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="ink-ruled">
             {members.map((m) => (
-              <div key={m.id} className="bg-ground p-6 space-y-1">
-                <p className="font-display text-2xl text-ink">
+              <div
+                key={m.id}
+                className="py-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-x-6 gap-y-1 items-center"
+              >
+                <span className="text-sm font-semibold text-ink">
                   {m.student_details?.name || `Student #${m.student}`}
-                </p>
-                <p className="text-sm text-muted">
-                  {m.student_details?.email || 'Verified Student'}
-                </p>
+                </span>
+                <span className="text-sm text-muted truncate">
+                  {m.student_details?.email || 'Verified student'}
+                </span>
+                <span className="ink-tag ink-tag-in justify-self-start sm:justify-self-end">
+                  Member
+                </span>
               </div>
             ))}
           </div>

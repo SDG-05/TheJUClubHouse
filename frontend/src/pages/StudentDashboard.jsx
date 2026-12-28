@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { formatCategory } from '../components/ClubVisualPlate';
+import StatusBadge from '../components/StatusBadge';
 
 function clubPath(membership) {
   const slug = membership.club_details?.slug;
@@ -66,7 +67,7 @@ export default function StudentDashboard() {
       await apiClient.post(`/clubs/${slug}/join/`, {});
       setFeedback({
         type: 'success',
-        text: `Re-application submitted to ${membership.club_details?.name}. Status is now Pending.`,
+        text: `Re-application submitted to ${membership.club_details?.name}.`,
       });
       await loadMemberships();
     } catch (err) {
@@ -87,107 +88,96 @@ export default function StudentDashboard() {
   const rejectedCount = memberships.filter((m) => m.status === 'REJECTED').length;
 
   return (
-    <main className="max-w-[1360px] mx-auto px-6 md:px-8 py-16 md:py-24 space-y-16">
-      {/* Header & Real Summary Figures */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
-        <div className="lg:col-span-7 space-y-3">
-          <h1 className="font-display text-5xl md:text-6xl text-ink">
-            Student Memberships Desk.
-          </h1>
-          <p className="text-base md:text-lg text-ink max-w-2xl">
-            Signed in as <span className="font-medium">{user?.name}</span> ({user?.email}). Manage
-            your active society enrollments and pending membership applications.
-          </p>
-        </div>
+    <main className="max-w-[1360px] mx-auto px-5 sm:px-8 py-14 md:py-16 space-y-14">
+      <section className="space-y-2">
+        <h1 className="text-4xl sm:text-5xl font-bold text-ink">My memberships</h1>
+        <p className="text-base text-ink-2">
+          {user?.name} ({user?.email}). Active enrollments and applications.
+        </p>
+      </section>
 
-        <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{approvedClubs.length}</p>
-            <p className="text-xs text-muted mt-1">Active Clubs</p>
-          </div>
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{pendingCount}</p>
-            <p className="text-xs text-muted mt-1">Pending Review</p>
-          </div>
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{rejectedCount}</p>
-            <p className="text-xs text-muted mt-1">Declined</p>
-          </div>
-          <div className="bg-surface p-5">
-            <p className="font-display text-4xl text-ink">{memberships.length}</p>
-            <p className="text-xs text-muted mt-1">Total Records</p>
-          </div>
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-accent">{approvedClubs.length}</p>
+          <p className="text-xs text-muted mt-1">Active clubs</p>
+        </div>
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-ink">{pendingCount}</p>
+          <p className="text-xs text-muted mt-1">Pending review</p>
+        </div>
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-ink">{rejectedCount}</p>
+          <p className="text-xs text-muted mt-1">Declined</p>
+        </div>
+        <div className="ink-well p-5">
+          <p className="text-3xl font-bold text-ink">{memberships.length}</p>
+          <p className="text-xs text-muted mt-1">Total records</p>
         </div>
       </section>
 
       {feedback.text && (
         <div
           role="status"
-          className={`bg-surface p-5 text-sm font-medium ${
-            feedback.type === 'error' ? 'text-accent' : 'text-forest'
+          className={`flex items-center justify-between gap-4 rounded-control border px-4 py-3 text-sm font-medium ${
+            feedback.type === 'error'
+              ? 'border-danger/30 bg-danger-soft text-danger'
+              : 'border-accent/30 bg-accent-soft text-accent-soft-ink'
           }`}
         >
-          {feedback.text}
+          <span>{feedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback({ type: '', text: '' })}
+            className="text-xs font-semibold underline whitespace-nowrap"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
-      {/* SECTION 1: My Active Clubs (APPROVED) */}
-      <section className="bg-surface p-8 md:p-10 space-y-6">
+      <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-display text-3xl md:text-4xl text-ink">
-              My Active Clubs.
-            </h2>
-            <p className="text-sm text-muted">
-              Societies where your membership has been approved by the Club Manager.
-            </p>
+            <h2 className="text-3xl font-bold text-ink">Active clubs</h2>
+            <p className="text-sm text-muted">Societies where you hold approved membership.</p>
           </div>
-          <Link className="inline-block whitespace-nowrap px-5 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors" to="/clubs">
-            Explore More Societies
+          <Link className="ink-btn ink-btn-primary ink-btn-sm shrink-0" to="/clubs">
+            Explore societies
           </Link>
         </div>
 
         {loading ? (
-          <p className="text-sm text-muted py-6">Loading active memberships...</p>
+          <p className="py-6 border-t border-ink text-sm text-muted">Loading memberships…</p>
         ) : approvedClubs.length === 0 ? (
-          <div className="bg-ground p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-base text-ink">
-              You are not currently enrolled in any approved societies.
-            </p>
-            <Link className="px-5 py-2.5 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors" to="/clubs">
-              Browse Club Directory
+          <div className="ink-well p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-sm text-ink-2">You are not in any approved societies yet.</p>
+            <Link className="ink-btn ink-btn-sm shrink-0" to="/clubs">
+              Browse directory
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="ink-ruled">
             {approvedClubs.map((m) => (
               <div
                 key={m.id}
-                className="bg-ground p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                className="py-5 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_auto] gap-x-6 gap-y-3 items-center"
               >
-                <div className="space-y-1">
-                  <h3 className="font-display text-2xl md:text-3xl text-ink">
-                    <Link className="hover:text-accent transition-colors" to={clubPath(m)}>
-                      {m.club_details?.name || `Club #${m.club}`}
-                    </Link>
-                  </h3>
-                  <p className="text-sm text-muted">
-                    {formatCategory(m.club_details?.category)} · Standing:{' '}
-                    <span className="text-forest font-medium">Approved Member</span>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link className="whitespace-nowrap px-4 py-2.5 bg-surface text-ink text-sm font-medium hover:bg-surfaceAlt transition-colors" to={clubPath(m)}>
-                    View Dossier
+                <Link className="text-lg font-bold text-ink hover:text-accent" to={clubPath(m)}>
+                  {m.club_details?.name || `Club #${m.club}`}
+                </Link>
+                <span className="text-sm text-muted">{formatCategory(m.club_details?.category)}</span>
+                <StatusBadge status="APPROVED" />
+                <div className="flex items-center gap-3 md:justify-self-end">
+                  <Link className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-accent whitespace-nowrap" to={clubPath(m)}>
+                    Dossier
                   </Link>
                   <button
                     type="button"
                     disabled={busyId === m.id}
                     onClick={() => handleWithdrawOrLeave(m, true)}
-                    className="whitespace-nowrap px-4 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors disabled:opacity-50"
+                    className="ink-btn ink-btn-danger ink-btn-sm"
                   >
-                    {busyId === m.id ? 'Leaving...' : 'Leave Club'}
+                    {busyId === m.id ? 'Leaving…' : 'Leave'}
                   </button>
                 </div>
               </div>
@@ -196,71 +186,52 @@ export default function StudentDashboard() {
         )}
       </section>
 
-      {/* SECTION 2: My Applications (PENDING / REJECTED) */}
-      <section className="bg-surface p-8 md:p-10 space-y-6">
+      <section className="space-y-5">
         <div className="space-y-1">
-          <h2 className="font-display text-3xl md:text-4xl text-ink">
-            My Applications.
-          </h2>
+          <h2 className="text-3xl font-bold text-ink">Applications</h2>
           <p className="text-sm text-muted">
-            Pending requests awaiting manager decision or declined applications eligible for
-            re-application.
+            Pending requests and declined applications eligible for reapplication.
           </p>
         </div>
 
         {loading ? (
-          <p className="text-sm text-muted py-6">Loading application history...</p>
+          <p className="py-6 border-t border-ink text-sm text-muted">Loading applications…</p>
         ) : pendingOrRejected.length === 0 ? (
-          <div className="bg-ground p-8">
-            <p className="text-base text-muted">
-              You have no pending or declined applications at this time.
-            </p>
-          </div>
+          <p className="py-6 border-t border-ink text-sm text-muted">
+            No pending or declined applications.
+          </p>
         ) : (
-          <div className="space-y-4">
+          <div className="ink-ruled">
             {pendingOrRejected.map((m) => {
               const isPending = m.status === 'PENDING';
               return (
                 <div
                   key={m.id}
-                  className="bg-ground p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                  className="py-5 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_auto] gap-x-6 gap-y-3 items-center"
                 >
-                  <div className="space-y-1">
-                    <h3 className="font-display text-2xl md:text-3xl text-ink">
-                      <Link className="hover:text-accent transition-colors" to={clubPath(m)}>
-                        {m.club_details?.name || `Club #${m.club}`}
-                      </Link>
-                    </h3>
-                    <p className="text-sm text-muted">
-                      {formatCategory(m.club_details?.category)} · Status:{' '}
-                      <span
-                        className={`font-medium ${
-                          isPending ? 'text-amber' : 'text-accent'
-                        }`}
-                      >
-                        {isPending ? 'Pending Manager Approval' : 'Declined by Manager'}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
+                  <Link className="text-lg font-bold text-ink hover:text-accent" to={clubPath(m)}>
+                    {m.club_details?.name || `Club #${m.club}`}
+                  </Link>
+                  <span className="text-sm text-muted">{formatCategory(m.club_details?.category)}</span>
+                  <StatusBadge status={m.status} />
+                  <div className="md:justify-self-end">
                     {isPending ? (
                       <button
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => handleWithdrawOrLeave(m, false)}
-                        className="whitespace-nowrap px-5 py-2.5 bg-ink text-ground text-sm font-medium hover:bg-accent transition-colors disabled:opacity-50"
+                        className="ink-btn ink-btn-sm"
                       >
-                        {busyId === m.id ? 'Withdrawing...' : 'Withdraw Application'}
+                        {busyId === m.id ? 'Withdrawing…' : 'Withdraw'}
                       </button>
                     ) : (
                       <button
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => handleReapply(m)}
-                        className="whitespace-nowrap px-5 py-2.5 bg-accent text-ground text-sm font-medium hover:bg-accentHover transition-colors disabled:opacity-50"
+                        className="ink-btn ink-btn-primary ink-btn-sm"
                       >
-                        {busyId === m.id ? 'Submitting...' : 'Reapply to Society'}
+                        {busyId === m.id ? 'Submitting…' : 'Reapply'}
                       </button>
                     )}
                   </div>
