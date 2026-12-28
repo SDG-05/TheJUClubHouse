@@ -101,6 +101,30 @@ const CAMPUS_ACTIVITIES = [
   },
 ];
 
+const JOIN_STEPS = [
+  {
+    number: '1',
+    title: 'Register a student account',
+    summary: 'Sign up with your university email. Self-registered accounts start with Student standing.',
+    state: 'Open',
+    isIn: false,
+  },
+  {
+    number: '2',
+    title: 'Apply from a club dossier',
+    summary: 'Open any published society page and submit a membership request in one click.',
+    state: 'Pending',
+    isIn: false,
+  },
+  {
+    number: '3',
+    title: 'Wait for manager approval',
+    summary: 'The assigned Club Manager approves or declines your request. Declined requests can reapply.',
+    state: 'Approved',
+    isIn: true,
+  },
+];
+
 const DISCIPLINES = [
   {
     code: 'TECHNOLOGY',
@@ -360,8 +384,37 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 3: Campus session timetable */}
-      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20 md:py-28 space-y-10">
+      {/* SECTION 4: How joining works */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20 md:py-24 space-y-12">
+        <div className="space-y-3 max-w-[56ch]">
+          <h2 className="text-4xl md:text-5xl font-bold text-ink">
+            How joining works
+          </h2>
+          <p className="text-base text-ink-2">
+            Three steps from registration to an active roster spot.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
+          {JOIN_STEPS.map((step) => (
+            <div key={step.number} className="space-y-4 border-t border-ink pt-6">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-5xl font-bold text-ink tabular-nums leading-none">
+                  {step.number}
+                </span>
+                <span className={step.isIn ? 'ink-tag ink-tag-in' : 'ink-tag ink-tag-out'}>
+                  {step.state}
+                </span>
+              </div>
+              <h3 className="text-xl font-bold text-ink leading-snug">{step.title}</h3>
+              <p className="text-sm text-ink-2 leading-relaxed">{step.summary}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 5: Campus session timetable */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20 md:py-28 border-t border-rule space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-3 max-w-[56ch]">
             <h2 className="text-4xl md:text-5xl font-bold text-ink">
