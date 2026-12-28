@@ -1,5 +1,4 @@
 from django.core.cache import cache
-from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -133,27 +132,12 @@ class AuthAndSecurityTests(APITestCase):
         allowed = self.client.get("/api/health/", HTTP_ORIGIN="http://localhost:5173")
         self.assertEqual(allowed.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173")
 
-    @override_settings(
-        REST_FRAMEWORK={
-            "DEFAULT_AUTHENTICATION_CLASSES": (
-                "rest_framework_simplejwt.authentication.JWTAuthentication",
-            ),
-            "DEFAULT_PERMISSION_CLASSES": (
-                "rest_framework.permissions.IsAuthenticatedOrReadOnly",
-            ),
-            "DEFAULT_THROTTLE_CLASSES": (
-                "rest_framework.throttling.ScopedRateThrottle",
-            ),
-            "DEFAULT_THROTTLE_RATES": {
-                "auth_login": "2/minute",
-                "auth_register": "10/minute",
-                "auth_token": "30/minute",
-            },
-        }
-    )
     def test_login_rate_limiting_returns_429(self):
         cache.clear()
         payload = {"email": self.student.email, "password": "wrong"}
-        self.assertEqual(self.client.post("/api/auth/login/", payload, format="json").status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(self.client.post("/api/auth/login/", payload, format="json").status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(self.client.post("/api/auth/login/", payload, format="json").status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        # Default THROTTLE_AUTH_LOGIN_RATE is 10/minute
+        for _ in range(10):
+            res = self.client.post("/api/auth/login/", payload, format="json")
+            self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        throttled = self.client.post("/api/auth/login/", payload, format="json")
+        self.assertEqual(throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
