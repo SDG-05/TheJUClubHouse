@@ -125,6 +125,33 @@ const JOIN_STEPS = [
   },
 ];
 
+const CAMPUS_FAQS = [
+  {
+    id: 'faq-multiple',
+    question: 'Can I join more than one society?',
+    answer:
+      'Yes. You may apply to any number of published clubs. Each student-club pair holds one membership record so duplicate applications to the same club are blocked.',
+  },
+  {
+    id: 'faq-withdraw',
+    question: 'Can I withdraw an application or reapply after being declined?',
+    answer:
+      'Yes. Pending applications can be withdrawn and approved memberships can be left anytime from your dashboard. If a manager declines your request, you can submit a fresh application from the club page or your dashboard.',
+  },
+  {
+    id: 'faq-managers',
+    question: 'How are club managers assigned?',
+    answer:
+      'All self-registered accounts begin with Student standing. University Administrators promote accounts to Club Manager and assign them to specific societies through the Admin Desk.',
+  },
+  {
+    id: 'faq-roster',
+    question: 'Who can view a club member roster?',
+    answer:
+      'Society descriptions, categories, and total member counts are public. Individual member names and emails on the approved roster are visible only after signing in.',
+  },
+];
+
 const DISCIPLINES = [
   {
     code: 'TECHNOLOGY',
@@ -527,6 +554,39 @@ export default function HomePage() {
                   {item.meetingSpot}
                 </span>
               </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 7: Frequently asked questions */}
+      <section className="max-w-[1360px] mx-auto px-5 sm:px-8 py-20 md:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-10 lg:gap-16 items-start">
+          <div className="space-y-3">
+            <h2 className="text-4xl md:text-5xl font-bold text-ink">
+              Common questions
+            </h2>
+            <p className="text-base text-ink-2 max-w-[38ch]">
+              How student accounts, applications, and society rosters work in the registry.
+            </p>
+          </div>
+
+          <div className="ink-ruled">
+            {CAMPUS_FAQS.map((item) => (
+              <details key={item.id} className="group py-5">
+                <summary className="flex items-center justify-between gap-6 cursor-pointer list-none text-lg font-bold text-ink hover:text-accent transition-colors">
+                  <span>{item.question}</span>
+                  <span
+                    className="font-mono text-base text-muted shrink-0 group-open:rotate-45 transition-transform"
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm text-ink-2 max-w-[62ch] leading-relaxed">
+                  {item.answer}
+                </p>
+              </details>
             ))}
           </div>
         </div>
