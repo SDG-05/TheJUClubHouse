@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Count, Q
 from rest_framework import viewsets
 from rest_framework.permissions import AllowAny
 
@@ -13,8 +13,14 @@ class ClubViewSet(viewsets.ModelViewSet):
     Standardized to use `slug` as the lookup field.
     Supports ?search= and ?category= query parameters.
     """
-    # select_related prevents N+1 query issues when fetching manager_details
-    queryset = Club.objects.select_related('manager').all()
+    # select_related prevents N+1 query issues when fetching manager_details;
+    # annotate computes member_count in the same query instead of one COUNT per club.
+    queryset = Club.objects.select_related('manager').annotate(
+        member_count=Count(
+            'memberships',
+            filter=Q(memberships__status='APPROVED'),
+        )
+    )
     serializer_class = ClubSerializer
     lookup_field = 'slug'
 

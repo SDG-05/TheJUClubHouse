@@ -41,9 +41,19 @@ class ManagerBasicSerializer(serializers.Serializer):
     email = serializers.EmailField(read_only=True)
 
 
+class ClubBasicSerializer(serializers.ModelSerializer):
+    """Lightweight nested representation for club references inside other resources."""
+
+    class Meta:
+        model = Club
+        fields = ['id', 'name', 'slug', 'category', 'logo']
+        read_only_fields = fields
+
+
 class ClubSerializer(serializers.ModelSerializer):
     manager_details = ManagerBasicSerializer(source='manager', read_only=True)
-    member_count = serializers.SerializerMethodField()
+    # Populated by the queryset annotation to avoid an N+1 COUNT per club.
+    member_count = serializers.IntegerField(read_only=True, default=0)
     social_links = SocialLinksField(required=False)
 
     def validate_name(self, value):
@@ -85,7 +95,3 @@ class ClubSerializer(serializers.ModelSerializer):
             'id', 'slug', 'created_at', 'updated_at',
             'member_count', 'manager_details'
         ]
-
-    def get_member_count(self, obj):
-        # Count only APPROVED memberships to prevent N+1 queries
-        return obj.memberships.filter(status='APPROVED').count()

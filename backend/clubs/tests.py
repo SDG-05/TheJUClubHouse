@@ -138,6 +138,26 @@ class ClubApiAndValidationTests(APITestCase):
         )
         self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
 
+    def test_list_member_count_is_annotated_without_n_plus_1(self):
+        for i in range(4):
+            extra = Club.objects.create(
+                name=f"Extra Club {i}",
+                description="Extra club for query-count test.",
+                category="COMMUNITY",
+                contact_email=f"extra{i}@university.edu",
+                manager=self.manager2,
+                is_published=True,
+            )
+            Membership.objects.create(student=self.student, club=extra, status="APPROVED")
+
+        with self.assertNumQueries(1):
+            res = self.client.get("/api/clubs/")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        counts = {c["slug"]: c["member_count"] for c in res.data}
+        self.assertEqual(counts[self.club.slug], 0)
+        self.assertEqual(counts["extra-club-0"], 1)
+
     def test_seed_data_command_is_idempotent(self):
         call_command("seed_data")
         user_count = User.objects.count()

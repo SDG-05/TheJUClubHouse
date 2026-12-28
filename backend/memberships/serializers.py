@@ -1,11 +1,11 @@
 from rest_framework import serializers
 from .models import Membership
 from accounts.serializers import UserSerializer
-from clubs.serializers import ClubSerializer
+from clubs.serializers import ClubBasicSerializer
 
 class MembershipSerializer(serializers.ModelSerializer):
     student_details = UserSerializer(source='student', read_only=True)
-    club_details = ClubSerializer(source='club', read_only=True)
+    club_details = ClubBasicSerializer(source='club', read_only=True)
 
     class Meta:
         model = Membership
