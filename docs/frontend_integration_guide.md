@@ -41,7 +41,7 @@ offline.
 
    ```bash
    python manage.py migrate
-   python manage.py seed_demo_data   # or the project's seed command
+   python manage.py seed_data
    python manage.py runserver 0.0.0.0:8000
    ```
 

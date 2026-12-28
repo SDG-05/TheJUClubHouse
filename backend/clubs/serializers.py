@@ -3,6 +3,7 @@ import json
 from rest_framework import serializers
 
 from .models import Club
+from .validators import sanitize_plain_text, validate_logo_image, validate_safe_url
 
 
 class SocialLinksField(serializers.JSONField):
@@ -18,7 +19,19 @@ class SocialLinksField(serializers.JSONField):
             return {}
         if not isinstance(data, dict):
             raise serializers.ValidationError("Must be a JSON object.")
-        return super().to_internal_value(data)
+
+        cleaned = {}
+        for key, url in data.items():
+            safe_key = sanitize_plain_text(str(key)).lower()
+            if not safe_key or len(safe_key) > 50:
+                raise serializers.ValidationError("Social link keys must be 1–50 characters.")
+            if url in (None, ""):
+                continue
+            if not isinstance(url, str):
+                raise serializers.ValidationError(f"URL for '{safe_key}' must be a string.")
+            cleaned[safe_key] = validate_safe_url(url)
+
+        return super().to_internal_value(cleaned)
 
 
 class ManagerBasicSerializer(serializers.Serializer):
@@ -32,6 +45,24 @@ class ClubSerializer(serializers.ModelSerializer):
     manager_details = ManagerBasicSerializer(source='manager', read_only=True)
     member_count = serializers.SerializerMethodField()
     social_links = SocialLinksField(required=False)
+
+    def validate_name(self, value):
+        cleaned = sanitize_plain_text(value)
+        if not cleaned:
+            raise serializers.ValidationError("Club name cannot be blank.")
+        return cleaned
+
+    def validate_description(self, value):
+        cleaned = sanitize_plain_text(value, allow_newlines=True)
+        if not cleaned:
+            raise serializers.ValidationError("Club description cannot be blank.")
+        return cleaned
+
+    def validate_website(self, value):
+        return validate_safe_url(value)
+
+    def validate_logo(self, value):
+        return validate_logo_image(value)
 
     def update(self, instance, validated_data):
         request = self.context.get('request')

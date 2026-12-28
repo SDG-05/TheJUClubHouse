@@ -46,14 +46,17 @@ class MyMembershipsView(generics.ListAPIView):
     def get_queryset(self):
         return Membership.objects.filter(student=self.request.user).select_related('student', 'club')
 
-# 3. DELETE /api/memberships/<id>/ (Leave/Withdraw)
+# 3. DELETE /api/memberships/<id>/ (Leave approved club or withdraw pending application)
 class LeaveMembershipView(generics.DestroyAPIView):
     queryset = Membership.objects.all()
     permission_classes = [IsStudentRole]
     lookup_field = 'id'
 
     def get_queryset(self):
-        return Membership.objects.filter(student=self.request.user)
+        return Membership.objects.filter(
+            student=self.request.user,
+            status__in=['PENDING', 'APPROVED'],
+        )
 
 # 4. GET /api/clubs/<slug>/members/
 class ClubMembersView(generics.ListAPIView):

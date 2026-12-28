@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
+from clubs.validators import sanitize_plain_text
 from .models import User
 
 class UserSerializer(serializers.ModelSerializer):
@@ -14,6 +15,18 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['name', 'email', 'password']
+
+    def validate_name(self, value):
+        cleaned = sanitize_plain_text(value)
+        if not cleaned:
+            raise serializers.ValidationError("Name cannot be blank.")
+        return cleaned
+
+    def validate_email(self, value):
+        normalized = sanitize_plain_text(value).lower()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
 
     def create(self, validated_data):
         # SECURITY: Force role to STUDENT regardless of what the user sends

@@ -1,0 +1,82 @@
+name: CI Pipeline (Tests, Build & Newman API Suite)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Lint and build React frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Start local Docker Compose stack
+        run: docker compose up -d --build
+
+      - name: Wait for healthy backend API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/api/health/ > /dev/null; then
+              echo "Backend is healthy."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs backend
+          exit 1
+
+      - name: Run Django migrations and seed data
+        run: |
+          docker compose exec -T backend python manage.py migrate --noinput
+          docker compose exec -T backend python manage.py seed_data
+
+      - name: Run Django system checks and test suite
+        run: |
+          docker compose exec -T backend python manage.py check
+          docker compose exec -T backend python manage.py test --verbosity=2
+
+      - name: Install Newman and HTML reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Execute Postman collection via Newman
+        run: |
+          chmod +x scripts/run_newman.sh
+          BASE_URL=http://localhost:8000 ./scripts/run_newman.sh
+
+      - name: Upload Newman HTML and JSON test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-api-test-reports
+          path: reports/newman/
+          if-no-files-found: warn
+
+      - name: Print container logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v

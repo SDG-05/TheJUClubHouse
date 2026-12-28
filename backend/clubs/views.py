@@ -31,8 +31,8 @@ class ClubViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         user = self.request.user
 
-        # 1. Visibility filter (list only)
-        if self.action == 'list':
+        # 1. Visibility filter (list and retrieve)
+        if self.action in ('list', 'retrieve'):
             if not (
                 user.is_authenticated
                 and user.role in ('ADMIN', 'CLUB_MANAGER')
