@@ -69,7 +69,7 @@ export default function App() {
                 <ul className="space-y-2 text-sm text-ink-2">
                   <li>
                     <Link className="underline decoration-rule underline-offset-4 hover:decoration-accent whitespace-nowrap" to="/">
-                      Almanac
+                      Home
                     </Link>
                   </li>
                   <li>

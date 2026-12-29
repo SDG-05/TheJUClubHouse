@@ -4,6 +4,7 @@ import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ClubVisualPlate, { formatCategory } from '../components/ClubVisualPlate';
 import StatusBadge from '../components/StatusBadge';
+import { findFrontendClub } from '../data/frontendClubs';
 
 export default function ClubProfilePage() {
   const { slug } = useParams();
@@ -46,7 +47,14 @@ export default function ClubProfilePage() {
       }
     } catch (err) {
       if (err.response?.status === 404) {
-        setNotFound(true);
+        const fallbackClub = findFrontendClub(slug);
+        if (fallbackClub) {
+          setClub(fallbackClub);
+          setMembers([]);
+          setMyMembership(null);
+        } else {
+          setNotFound(true);
+        }
       } else {
         setFeedback({
           type: 'error',
@@ -187,7 +195,14 @@ export default function ClubProfilePage() {
               </div>
             )}
 
-            {user?.role === 'STUDENT' && (
+            {user?.role === 'STUDENT' && club.is_frontend_only && (
+              <p className="text-sm text-ink-2">
+                Online membership applications open once this society is synced to the backend
+                registry.
+              </p>
+            )}
+
+            {user?.role === 'STUDENT' && !club.is_frontend_only && (
               <div className="space-y-4">
                 {!myMembership && (
                   <>

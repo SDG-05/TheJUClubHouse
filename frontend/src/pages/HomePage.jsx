@@ -1,9 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../api/client';
+import campusHeroImg from '../assets/jupic.jpg';
+import roverSprintImg from '../assets/activities/rover-sprint.jpg';
+import debateMotionImg from '../assets/activities/debate-motion.jpg';
+import lakePhotowalkImg from '../assets/activities/lake-photowalk.jpg';
+import pcbClinicImg from '../assets/activities/pcb-clinic.jpg';
+import interhallFinalImg from '../assets/activities/interhall-final.jpg';
+import darkroomExhibitImg from '../assets/activities/darkroom-exhibit.jpg';
 import { formatCategory, getCategoryShort } from '../components/ClubVisualPlate';
-import ImagePlaceholder from '../components/ImagePlaceholder';
 import StatusBadge from '../components/StatusBadge';
+import { mergeFrontendClubs } from '../data/frontendClubs';
 
 const CAMPUS_WINDOWS = [
   {
@@ -43,6 +50,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'robotics-club',
     venue: 'MPS Faculty Robotics Lab',
     summary: 'Open bench session on sensor calibration, navigation, and chassis testing.',
+    image: roverSprintImg,
+    imageAlt: 'Autonomous wheeled rover prototype on a university robotics lab workbench',
   },
   {
     id: 'act-debate-motion',
@@ -54,6 +63,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'debate-society',
     venue: 'TSC Amphitheatre',
     summary: 'British Parliamentary round with adjudication feedback for new speakers.',
+    image: debateMotionImg,
+    imageAlt: 'Students gathered in an outdoor brick amphitheatre during a debate session',
   },
   {
     id: 'act-lake-photowalk',
@@ -65,6 +76,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'photography-club',
     venue: 'Prantik Lake Bank',
     summary: 'Field walk covering telephoto framing and natural morning light.',
+    image: lakePhotowalkImg,
+    imageAlt: 'Misty winter sunrise over a calm campus lake with lotus blooms and birds',
   },
   {
     id: 'act-pcb-clinic',
@@ -76,6 +89,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'robotics-club',
     venue: 'MPS Lab Room 204',
     summary: 'Junior cohorts assembled microcontroller breakout boards.',
+    image: pcbClinicImg,
+    imageAlt: 'Close-up of hands soldering components onto a green printed circuit board',
   },
   {
     id: 'act-interhall-final',
@@ -87,6 +102,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'debate-society',
     venue: 'Zahir Raihan Auditorium',
     summary: 'Final round on higher-education policy across campus halls.',
+    image: interhallFinalImg,
+    imageAlt: 'Wooden podiums with microphones on a university auditorium stage',
   },
   {
     id: 'act-darkroom-exhibit',
@@ -98,6 +115,8 @@ const CAMPUS_ACTIVITIES = [
     clubSlug: 'photography-club',
     venue: 'Zahir Raihan Gallery Hall',
     summary: 'Forty monochrome campus prints captured during the autumn term.',
+    image: darkroomExhibitImg,
+    imageAlt: 'Framed black-and-white landscape photographs hung inside a university gallery',
   },
 ];
 
@@ -197,7 +216,7 @@ export default function HomePage() {
     apiClient
       .get('/clubs/')
       .then((res) => {
-        if (active) setClubs(res.data || []);
+        if (active) setClubs(mergeFrontendClubs(res.data || []));
       })
       .catch(() => {})
       .finally(() => {
@@ -261,11 +280,14 @@ export default function HomePage() {
           </div>
 
           <div className="min-w-0">
-            <ImagePlaceholder
-              label="Campus hero image placeholder"
-              hint="Attach a campus or student life photo (recommended 1600 by 1000 px)"
-              className="w-full h-[300px] sm:h-[380px] lg:h-[420px]"
-            />
+            <div className="overflow-hidden rounded-well border border-rule bg-paper-2 w-full h-[300px] sm:h-[380px] lg:h-[420px]">
+              <img
+                src={campusHeroImg}
+                alt="Shaheed Minar monument on the Jahangirnagar University campus"
+                fetchPriority="high"
+                className="w-full h-full object-cover object-[center_62%]"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -376,11 +398,14 @@ export default function HomePage() {
                   key={item.id}
                   className="grid grid-cols-1 md:grid-cols-[128px_96px_minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-x-6 gap-y-3 py-6 items-start md:items-center"
                 >
-                  <ImagePlaceholder
-                    label="Event photo"
-                    compact
-                    className="w-full md:w-32 h-24 md:h-20"
-                  />
+                  <div className="overflow-hidden rounded-well border border-rule bg-paper-2 w-full md:w-32 h-28 md:h-20 shrink-0">
+                    <img
+                      src={item.image}
+                      alt={item.imageAlt}
+                      loading="lazy"
+                      className="w-full h-full object-cover saturate-[0.75] contrast-[0.98]"
+                    />
+                  </div>
 
                   <div className="font-mono text-sm text-ink tabular-nums">
                     <div>{item.date}</div>

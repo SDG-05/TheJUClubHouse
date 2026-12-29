@@ -98,6 +98,134 @@ const INITIAL_CLUBS = [
     created_at: '2026-10-07T12:00:00Z',
     updated_at: '2026-10-07T12:00:00Z',
   },
+  {
+    id: 4,
+    name: 'Language Club',
+    slug: 'language-club',
+    description:
+      'Building fluency in Bangla, English, and foreign languages through conversation circles, translation workshops, and cultural exchanges.',
+    category: 'ACADEMIC',
+    logo: null,
+    contact_email: 'language@university.edu',
+    website: 'https://language.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-08T10:00:00Z',
+    updated_at: '2026-10-08T10:00:00Z',
+  },
+  {
+    id: 5,
+    name: 'Journalism Club',
+    slug: 'journalism-club',
+    description:
+      'Reporting campus news, long-form features, investigative stories, and editorial workshops for aspiring student journalists.',
+    category: 'ACADEMIC',
+    logo: null,
+    contact_email: 'journalism@university.edu',
+    website: 'https://journalism.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-08T11:00:00Z',
+    updated_at: '2026-10-08T11:00:00Z',
+  },
+  {
+    id: 6,
+    name: 'Sports Club',
+    slug: 'sports-club',
+    description:
+      'Organizing inter-hall cricket, football, badminton, and athletics tournaments alongside weekly training sessions at the central field.',
+    category: 'SPORTS',
+    logo: null,
+    contact_email: 'sports@university.edu',
+    website: 'https://sports.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-08T12:00:00Z',
+    updated_at: '2026-10-08T12:00:00Z',
+  },
+  {
+    id: 7,
+    name: 'Dance Club',
+    slug: 'dance-club',
+    description:
+      'Practicing classical, folk, and contemporary choreography for university festivals, cultural evenings, and national competitions.',
+    category: 'ARTS',
+    logo: null,
+    contact_email: 'dance@university.edu',
+    website: 'https://dance.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-09T10:00:00Z',
+    updated_at: '2026-10-09T10:00:00Z',
+  },
+  {
+    id: 8,
+    name: 'Music Club',
+    slug: 'music-club',
+    description:
+      'Bringing together vocalists, instrumentalists, and acoustic bands for regular jamming sessions and open-air campus concerts.',
+    category: 'ARTS',
+    logo: null,
+    contact_email: 'music@university.edu',
+    website: 'https://music.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-09T11:00:00Z',
+    updated_at: '2026-10-09T11:00:00Z',
+  },
+  {
+    id: 9,
+    name: 'Art and Dramatics Club',
+    slug: 'art-and-dramatics-club',
+    description:
+      'Staging original plays, street theatre, set design, painting, and sculpture showcases across campus cultural venues.',
+    category: 'ARTS',
+    logo: null,
+    contact_email: 'drama@university.edu',
+    website: 'https://drama.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-09T12:00:00Z',
+    updated_at: '2026-10-09T12:00:00Z',
+  },
+  {
+    id: 10,
+    name: 'Programming Club',
+    slug: 'programming-club',
+    description:
+      'Hosting competitive programming contests, algorithm study groups, hackathons, and open-source software development sessions.',
+    category: 'TECHNOLOGY',
+    logo: null,
+    contact_email: 'programming@university.edu',
+    website: 'https://programming.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-09T13:00:00Z',
+    updated_at: '2026-10-09T13:00:00Z',
+  },
+  {
+    id: 11,
+    name: 'JU Chess Club',
+    slug: 'ju-chess-club',
+    description:
+      'Weekly classical, rapid, and blitz tournaments, endgame study circles, and inter-university chess fixtures across campus.',
+    category: 'SPORTS',
+    logo: null,
+    contact_email: 'chess@university.edu',
+    website: 'https://chess.university.edu',
+    social_links: {},
+    manager: null,
+    is_published: true,
+    created_at: '2026-10-09T14:00:00Z',
+    updated_at: '2026-10-09T14:00:00Z',
+  },
 ];
 
 const INITIAL_MEMBERSHIPS = [
@@ -131,8 +259,24 @@ function ensureSeeded() {
   if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(INITIAL_USERS));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.CLUBS)) {
+  const existingClubsRaw = localStorage.getItem(STORAGE_KEYS.CLUBS);
+  if (!existingClubsRaw) {
     localStorage.setItem(STORAGE_KEYS.CLUBS, JSON.stringify(INITIAL_CLUBS));
+  } else {
+    try {
+      const existingClubs = JSON.parse(existingClubsRaw);
+      if (Array.isArray(existingClubs)) {
+        const existingSlugs = new Set(existingClubs.map((c) => c.slug));
+        const missing = INITIAL_CLUBS.filter((c) => !existingSlugs.has(c.slug));
+        if (missing.length > 0) {
+          let nextId = Math.max(0, ...existingClubs.map((c) => Number(c.id) || 0)) + 1;
+          const appended = missing.map((c) => ({ ...c, id: nextId++ }));
+          localStorage.setItem(STORAGE_KEYS.CLUBS, JSON.stringify([...existingClubs, ...appended]));
+        }
+      }
+    } catch {
+      localStorage.setItem(STORAGE_KEYS.CLUBS, JSON.stringify(INITIAL_CLUBS));
+    }
   }
   if (!localStorage.getItem(STORAGE_KEYS.MEMBERSHIPS)) {
     localStorage.setItem(STORAGE_KEYS.MEMBERSHIPS, JSON.stringify(INITIAL_MEMBERSHIPS));

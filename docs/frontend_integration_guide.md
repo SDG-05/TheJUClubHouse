@@ -117,7 +117,7 @@ Password for every seeded account: **`Pass1234!`**
 
 | Route | Page | Access |
 | --- | --- | --- |
-| `/` | Almanac / home | Public |
+| `/` | Home | Public |
 | `/clubs` | Club Directory (search + discipline filters) | Public |
 | `/clubs/:slug` | Club Profile / dossier + join flow | Public |
 | `/login` | University Sign In | Public |
@@ -195,4 +195,4 @@ When mounting Django static/media volumes (e.g. from `docker-compose.prod.yml`),
 - `@media (prefers-reduced-motion: reduce)` disables all of it and forces full opacity, so
   content is never hidden when animations are unavailable or scripts fail.
 - The 404 page keeps its headline to at most two lines at 1440 px, 768 px, and 390 px and
-  offers flat buttons back to `/` (Almanac) and `/clubs` (Club Directory).
+  offers flat buttons back to `/` (Home) and `/clubs` (Club Directory).

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import juLogo from '../assets/julogotransparent.png';
 
 const navLinkClass = ({ isActive }) =>
   `whitespace-nowrap text-sm font-semibold transition-colors ${
@@ -40,16 +41,21 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 w-full bg-paper border-b border-ink">
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
         <Link
-          className="text-lg font-bold tracking-tight text-ink whitespace-nowrap hover:text-accent"
+          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-ink whitespace-nowrap hover:text-accent"
           to="/"
           onClick={() => setMobileOpen(false)}
         >
-          TheJUClubHouse
+          <img
+            src={juLogo}
+            alt="Jahangirnagar University logo"
+            className="w-8 h-8 object-contain shrink-0"
+          />
+          <span>TheJUClubHouse</span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
           <NavLink className={navLinkClass} end to="/">
-            Almanac
+            Home
           </NavLink>
           <NavLink className={navLinkClass} to="/clubs">
             Club Directory
@@ -105,7 +111,7 @@ export default function Navbar() {
         <div className="md:hidden border-t border-rule bg-paper px-5 py-5 space-y-4">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
             <NavLink className={navLinkClass} end to="/" onClick={() => setMobileOpen(false)}>
-              Almanac
+              Home
             </NavLink>
             <NavLink className={navLinkClass} to="/clubs" onClick={() => setMobileOpen(false)}>
               Club Directory

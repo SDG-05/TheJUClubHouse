@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../api/client';
 import ClubCard from '../components/ClubCard';
+import { mergeFrontendClubs } from '../data/frontendClubs';
 
 const CATEGORIES = [
   { code: 'ALL', label: 'All' },
@@ -42,7 +43,14 @@ export default function ClubDirectoryPage() {
     apiClient
       .get('/clubs/', { params })
       .then((res) => {
-        if (active) setClubs(res.data || []);
+        if (active) {
+          setClubs(
+            mergeFrontendClubs(res.data || [], {
+              search: searchInput,
+              category: selectedCategory,
+            })
+          );
+        }
       })
       .catch((err) => {
         if (active) setError(err.response?.data?.detail || 'Unable to load club directory.');

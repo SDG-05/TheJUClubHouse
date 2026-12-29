@@ -11,7 +11,7 @@ export default function NotFoundPage() {
         </p>
         <div className="pt-2 flex flex-wrap gap-3">
           <Link className="ink-btn ink-btn-primary" to="/">
-            Return to almanac
+            Return to home
           </Link>
           <Link className="ink-btn" to="/clubs">
             Browse directory
